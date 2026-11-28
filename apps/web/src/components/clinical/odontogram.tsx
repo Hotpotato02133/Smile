@@ -546,7 +546,7 @@ export function Odontogram({
             )}
           >
             {/* Upper Arch (1-16) */}
-            <div className="space-y-2 overflow-x-auto pb-1">
+            <div className="smile-scrollbar space-y-2 overflow-x-auto pb-1">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                 <span>Upper Right (1–8)</span>
                 <span>Upper Left (9–16)</span>
@@ -574,7 +574,7 @@ export function Odontogram({
             <div className="border-t border-dashed border-slate-200" />
 
             {/* Lower Arch (32-17) */}
-            <div className="space-y-2 overflow-x-auto pb-1">
+            <div className="smile-scrollbar space-y-2 overflow-x-auto pb-1">
               <div className="grid min-w-[660px] grid-cols-16 gap-1">
                 {LOWER_ARCH.map((num) => (
                   <ToothSvg

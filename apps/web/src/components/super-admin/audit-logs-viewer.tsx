@@ -261,7 +261,7 @@ export function AuditLogsViewer() {
           ) : (
             <>
               {/* Desktop Table */}
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
@@ -328,7 +328,7 @@ export function AuditLogsViewer() {
                           {isOpen ? (
                             <TableRow className="bg-[#F8FAFC] hover:bg-[#F8FAFC]">
                               <TableCell colSpan={6} className="p-3">
-                                <pre className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-3.5 font-mono text-xs text-slate-800">
+                                <pre className="smile-scrollbar overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-3.5 font-mono text-xs text-slate-800">
                                   {prettyJson(log.metadataJson)}
                                 </pre>
                               </TableCell>
@@ -381,7 +381,7 @@ export function AuditLogsViewer() {
                       </button>
 
                       {isOpen ? (
-                        <pre className="mt-3 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-3 font-mono text-[11px] text-slate-800">
+                        <pre className="smile-scrollbar mt-3 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-3 font-mono text-[11px] text-slate-800">
                           {prettyJson(log.metadataJson)}
                         </pre>
                       ) : null}

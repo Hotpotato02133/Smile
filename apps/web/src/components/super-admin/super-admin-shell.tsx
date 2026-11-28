@@ -11,62 +11,29 @@ import {
   Layers,
   LayoutDashboard,
   Megaphone,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   ShieldAlert,
   ShieldCheck,
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { AccountDeactivatedCard } from "@/components/auth/account-deactivated-card";
 import { SmileLogo } from "@/components/landing/smile-logo";
+import {
+  SidebarDesktopBrandHeader,
+  SidebarDesktopToggleButton,
+  SidebarMobileMenuTrigger,
+  SidebarSheetHeader,
+  useSidebarState,
+} from "@/components/layout/dashboard-sidebar";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 
 const SIDEBAR_STORAGE_KEY = "smile.superAdmin.sidebarOpen";
-const SIDEBAR_EVENT = "smile-super-admin-sidebar-change";
-
-function subscribeSidebarState(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(SIDEBAR_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(SIDEBAR_EVENT, callback);
-  };
-}
-
-function getSidebarSnapshot(): boolean {
-  try {
-    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function getSidebarServerSnapshot(): boolean {
-  return true;
-}
-
-function setPersistedSidebarOpen(next: boolean) {
-  try {
-    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-    window.dispatchEvent(new Event(SIDEBAR_EVENT));
-  } catch {
-    // Ignore storage errors in restricted environments
-  }
-}
 
 const NAV_ITEMS = [
   {
@@ -510,27 +477,8 @@ function SuperAdminShellLayout({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [queueCounts, setQueueCounts] = useState({ billing: 0, invites: 0 });
-  const sidebarOpen = useSyncExternalStore(
-    subscribeSidebarState,
-    getSidebarSnapshot,
-    getSidebarServerSnapshot
-  );
-
-  const toggleDesktopSidebar = () => {
-    setPersistedSidebarOpen(!getSidebarSnapshot());
-  };
-
-  // Keyboard shortcut: Ctrl+B / Cmd+B toggles sidebar on desktop
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
-        e.preventDefault();
-        setPersistedSidebarOpen(!getSidebarSnapshot());
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  const { sidebarOpen, toggleSidebar: toggleDesktopSidebar } =
+    useSidebarState(SIDEBAR_STORAGE_KEY);
 
   const sectionTitle = getPageBreadcrumb(pathname);
 
@@ -549,17 +497,7 @@ function SuperAdminShellLayout({
       >
         <div className="w-[228px] space-y-6">
           {/* Brand + Owner Scope */}
-          <div className="flex items-center justify-between px-1.5 pt-1">
-            <Link
-              href="/super-admin"
-              className="inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5CE7] rounded-lg"
-            >
-              <SmileLogo />
-            </Link>
-            <span className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-              Owner
-            </span>
-          </div>
+          <SidebarDesktopBrandHeader href="/super-admin" roleLabel="Owner" />
 
           <div className="space-y-1.5">
             <p className="px-3 text-xs font-medium text-slate-500">
@@ -620,25 +558,18 @@ function SuperAdminShellLayout({
             <div className="flex min-w-0 items-center gap-2.5">
               {/* Mobile Drawer Trigger */}
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <SheetTrigger
-                  aria-label="Open navigation menu"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-[#F6F8FB] text-slate-700 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950 lg:hidden cursor-pointer"
-                >
-                  <Menu className="size-4" aria-hidden="true" />
-                </SheetTrigger>
+                <SidebarMobileMenuTrigger ariaLabel="Open navigation menu" />
                 <SheetContent
                   side="left"
-                  className="flex w-[82vw] max-w-xs flex-col justify-between bg-[#F6F8FB] p-0"
+                  showCloseButton={false}
+                  className="flex w-[84vw] max-w-[300px] flex-col justify-between bg-[#F6F8FB] p-0"
                 >
-                  <div>
-                    <SheetHeader className="flex flex-row items-center justify-between border-b border-slate-200/70 px-5 py-4 text-left">
-                      <SheetTitle>
-                        <SmileLogo />
-                      </SheetTitle>
-                      <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                        Owner
-                      </span>
-                    </SheetHeader>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                    <SidebarSheetHeader
+                      href="/super-admin"
+                      roleLabel="Owner"
+                      onNavigate={() => setMobileOpen(false)}
+                    />
                     <div className="space-y-5 p-4">
                       <NavLinks
                         pathname={pathname}
@@ -681,24 +612,12 @@ function SuperAdminShellLayout({
               </Sheet>
 
               {/* Desktop Sidebar On/Off Toggle */}
-              <button
-                type="button"
-                onClick={toggleDesktopSidebar}
-                aria-label={
-                  sidebarOpen ? "Hide navigation sidebar" : "Show navigation sidebar"
-                }
-                aria-expanded={sidebarOpen}
-                title={`${sidebarOpen ? "Hide" : "Show"} sidebar (Ctrl+B)`}
-                className="hidden size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-[#F6F8FB] text-slate-700 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950 lg:inline-flex cursor-pointer"
-              >
-                {sidebarOpen ? (
-                  <PanelLeftClose className="size-4" aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpen className="size-4" aria-hidden="true" />
-                )}
-              </button>
+              <SidebarDesktopToggleButton
+                sidebarOpen={sidebarOpen}
+                onToggle={toggleDesktopSidebar}
+              />
 
-              {/* Compact Brand when Desktop Sidebar is Hidden or on Mobile */}
+              {/* Compact Brand when Desktop Sidebar is Hidden */}
               {!sidebarOpen ? (
                 <Link
                   href="/super-admin"
@@ -729,45 +648,6 @@ function SuperAdminShellLayout({
               </span>
             )}
           </header>
-
-          {/* Mobile Horizontal Quick-Nav Strip */}
-          <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-[#F6F8FB]/70 px-4 py-2.5 lg:hidden">
-            {NAV_ITEMS.map((item) => {
-              const active = isRouteActive(pathname, item);
-              const badgeCount =
-                item.href === "/super-admin/billing"
-                  ? queueCounts.billing
-                  : item.href === "/super-admin/users"
-                    ? queueCounts.invites
-                    : 0;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                    active
-                      ? "bg-slate-950 text-white"
-                      : "border border-slate-200/80 bg-white text-slate-700"
-                  )}
-                >
-                  <span>{item.shortLabel}</span>
-                  {badgeCount > 0 ? (
-                    <span
-                      className={cn(
-                        "inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums",
-                        active
-                          ? "bg-amber-400 text-slate-950"
-                          : "bg-amber-100 text-amber-900"
-                      )}
-                    >
-                      {badgeCount}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </div>
 
           {/* Page Canvas */}
           <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">

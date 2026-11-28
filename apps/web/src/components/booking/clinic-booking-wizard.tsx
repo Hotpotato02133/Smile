@@ -731,10 +731,10 @@ function ConnectedBookingWizard({ clinicSlug }: { clinicSlug: string }) {
                       value={categoryFilter}
                       onValueChange={(v) => setCategoryFilter(v)}
                     >
-                      <TabsList className="flex-wrap">
-                        <TabsTrigger value="all">All</TabsTrigger>
+                      <TabsList className="smile-scroll-strip max-w-full justify-start">
+                        <TabsTrigger value="all" className="shrink-0">All</TabsTrigger>
                         {categories.map((cat) => (
-                          <TabsTrigger key={cat} value={cat}>
+                          <TabsTrigger key={cat} value={cat} className="shrink-0">
                             {cat}
                           </TabsTrigger>
                         ))}

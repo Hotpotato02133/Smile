@@ -1534,7 +1534,7 @@ export function ClinicsManager() {
       {/* Filter & Search Toolbar */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <div className="flex flex-wrap gap-1.5">
             {STATUS_TABS.map((tab) => {
               const active = statusFilter === tab.value;
               return (
@@ -1590,7 +1590,7 @@ export function ClinicsManager() {
           ) : (
             <>
               {/* Desktop Table */}
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">

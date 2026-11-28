@@ -199,3 +199,112 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* ==========================================================================
+   Accessible Scrollbars & Mobile Horizontal Scroll Strips
+   ========================================================================== */
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes smile-reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes smile-hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+/* Subtle WCAG-compliant thin scrollbar for wide tables, odontogram, and JSON blocks */
+.smile-scrollbar {
+  --scrollbar-thumb: #64748b;
+  --scrollbar-track: #f1f5f9;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.dark .smile-scrollbar {
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-track: #1e293b;
+}
+
+@supports not (scrollbar-color: auto) {
+  .smile-scrollbar {
+    scrollbar-width: auto;
+  }
+
+  .smile-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .smile-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  .smile-scrollbar::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 9999px;
+  }
+}
+
+/* Single-row touch-swipeable strip (hidden OS scrollbar + scroll-driven edge fades) */
+.smile-scroll-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  --fade-size: 2rem;
+  scroll-padding-inline: var(--fade-size);
+  -webkit-overflow-scrolling: touch;
+}
+
+.smile-scroll-strip > * {
+  scroll-snap-align: start;
+}
+
+@supports not (scrollbar-width: none) {
+  .smile-scroll-strip::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .smile-scroll-strip {
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 /
+        var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 /
+        var(--fade-end) 100% no-repeat no-clip;
+    animation:
+      smile-reveal-fade-start linear both,
+      smile-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+
+  .smile-scroll-strip:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+}

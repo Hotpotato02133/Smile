@@ -9,6 +9,10 @@ import { API_BASE_URL, ApiClientError, SocketProvider } from "@/lib/api";
 
 const clerkPublishableKey =
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
+const clerkSignInUrl =
+  process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL?.trim() || "/sign-in";
+const clerkSignUpUrl =
+  process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL?.trim() || "/sign-up";
 const explicitApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() ?? "";
 const hasClerk = Boolean(clerkPublishableKey);
 const hasApi = Boolean(
@@ -99,6 +103,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={clerkPublishableKey}
+      signInUrl={clerkSignInUrl}
+      signUpUrl={clerkSignUpUrl}
       appearance={{ theme: shadcn }}
     >
       <QueryClientProvider client={queryClient}>

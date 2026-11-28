@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Armchair,
   ArrowLeft,
+  Building2,
   Calendar as CalendarIcon,
   CalendarPlus,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  Home,
   Inbox,
   Kanban,
   Mail,
@@ -51,6 +53,14 @@ import {
   WalkInBookingDialog,
   type WalkInBookingPrefill,
 } from "@/components/front-desk/walk-in-booking-dialog";
+import { SmileLogo } from "@/components/landing/smile-logo";
+import {
+  SidebarDesktopBrandHeader,
+  SidebarDesktopToggleButton,
+  SidebarMobileMenuTrigger,
+  SidebarSheetHeader,
+  useSidebarState,
+} from "@/components/layout/dashboard-sidebar";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +74,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   dateToDateKeyInTimeZone,
   formatDate,
@@ -75,6 +85,8 @@ import {
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import type { Id } from "@/lib/api";
+
+const SIDEBAR_STORAGE_KEY = "smile.frontDesk.sidebarOpen";
 
 type KanbanStatus =
   | "confirmed"
@@ -222,6 +234,9 @@ function ConnectedFrontDesk({
   const [activeTab, setActiveTab] = useState<"kanban" | "calendar" | "waitlist">(
     "kanban"
   );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { sidebarOpen, toggleSidebar: toggleDesktopSidebar } =
+    useSidebarState(SIDEBAR_STORAGE_KEY);
   const [calendarView, setCalendarView] = useState<View>("day");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDentistId, setSelectedDentistId] = useState<string>("all");
@@ -511,206 +526,433 @@ function ConnectedFrontDesk({
     }
   };
 
-  return (
-    <div className="flex min-h-screen flex-1 flex-col bg-[#F6F8FB] text-slate-950">
-      {/* Operational Banners */}
-      {isSuperAdminOverride ? (
-        <div className="border-b border-sky-200/80 bg-sky-50 text-xs text-sky-950">
-          <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-            <span className="inline-flex items-center gap-2">
-              <Eye className="size-4 text-sky-700" />
-              <strong>Super Admin View-As-Clinic (Read-Only):</strong>{" "}
-              {clinic.name}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 rounded-full border-sky-300 bg-white px-3 text-xs"
-              render={<Link href="/super-admin/clinics" />}
-            >
-              <ArrowLeft className="mr-1 size-3.5" />
-              Back to Super Admin
-            </Button>
-          </div>
-        </div>
-      ) : null}
+  const roleLabel = isSuperAdminOverride
+    ? "Owner"
+    : (ROLE_LABELS[workspace.user.role] ?? "Receptionist");
 
-      {clinic.status === "past_due" && !isReadOnly ? (
-        <div className="border-b border-amber-200/80 bg-amber-50 text-xs text-amber-950">
-          <div className="mx-auto flex max-w-[1520px] items-center gap-2 px-4 py-2 sm:px-6">
-            <AlertTriangle className="size-4 shrink-0 text-amber-600" />
-            <span>
-              <strong>Subscription Past Due:</strong> Renew before{" "}
-              {clinic.gracePeriodEndsAt
-                ? formatDate(clinic.gracePeriodEndsAt)
-                : "grace period ends"}{" "}
-              to avoid Read-Only suspension.
-            </span>
-          </div>
-        </div>
-      ) : null}
+  const activeSectionLabel =
+    activeTab === "kanban"
+      ? "Patient Flow"
+      : activeTab === "calendar"
+        ? "Master Calendar"
+        : "Standby Waitlist";
 
-      {isReadOnly && !isSuperAdminOverride ? (
-        <div className="border-b border-rose-200/80 bg-rose-50 text-xs text-rose-950">
-          <div className="mx-auto flex max-w-[1520px] items-center gap-2 px-4 py-2 sm:px-6">
-            <ShieldAlert className="size-4 shrink-0 text-rose-600" />
-            <span>
-              <strong>Read-Only Mode ({clinic.status}):</strong>{" "}
-              {readOnlyReason ??
-                "Schedule viewing is enabled; creating or modifying appointments is paused."}
-            </span>
-          </div>
-        </div>
-      ) : null}
+  const frontDeskNavItems = [
+    {
+      id: "kanban" as const,
+      label: "Patient Flow",
+      icon: Kanban,
+      badge: activeKanbanCount,
+    },
+    {
+      id: "calendar" as const,
+      label: "Master Calendar",
+      icon: CalendarIcon,
+      badge: 0,
+    },
+    {
+      id: "waitlist" as const,
+      label: "Standby Waitlist",
+      icon: Users,
+      badge: workspace.waitlist.length,
+    },
+  ];
 
-      {(workspace.announcements ?? []).slice(0, 2).map((ann) => (
-        <div
-          key={ann._id}
-          className={cn(
-            "border-b text-xs",
-            ann.severity === "critical"
-              ? "border-rose-200 bg-rose-50 text-rose-950"
-              : ann.severity === "warning"
-                ? "border-amber-200 bg-amber-50 text-amber-950"
-                : "border-sky-200 bg-sky-50 text-sky-950"
-          )}
+  const renderSidebarNav = (onSelect?: () => void) => (
+    <nav aria-label="Front Desk navigation" className="flex flex-col gap-1">
+      {frontDeskNavItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              setActiveTab(item.id);
+              onSelect?.();
+            }}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors cursor-pointer",
+              isActive
+                ? "bg-[#E9ECF2] font-semibold text-slate-950"
+                : "text-slate-600 hover:bg-[#EDF1F7] hover:text-slate-950"
+            )}
+          >
+            <span className="inline-flex min-w-0 items-center gap-2.5">
+              <Icon
+                className={cn(
+                  "size-4 shrink-0",
+                  isActive ? "text-[#6C5CE7]" : "text-slate-500"
+                )}
+                aria-hidden="true"
+              />
+              <span className="truncate">{item.label}</span>
+            </span>
+            {item.badge > 0 ? (
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-900">
+                {item.badge}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const renderPortalLinks = (mobile = false) => {
+    const linkClass = mobile
+      ? "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-white"
+      : "flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950";
+    const closeDrawer = mobile ? () => setMobileNavOpen(false) : undefined;
+
+    return (
+      <>
+        {canVisitDentistView ? (
+          <Link
+            href={buildViewHref("/staff")}
+            onClick={closeDrawer}
+            className={linkClass}
+          >
+            <Stethoscope className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="truncate">Dentist Workspace</span>
+          </Link>
+        ) : null}
+        {workspace.user.role === "clinic_admin" || isSuperAdminOverride ? (
+          <Link
+            href={buildViewHref("/admin")}
+            onClick={closeDrawer}
+            className={linkClass}
+          >
+            <Building2 className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="truncate">Clinic Admin</span>
+          </Link>
+        ) : null}
+        <Link
+          href={`/c/${clinic.slug}`}
+          target="_blank"
+          onClick={closeDrawer}
+          className={linkClass}
         >
-          <div className="mx-auto flex max-w-[1520px] items-start gap-2 px-4 py-2 sm:px-6">
-            <Megaphone className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              <strong>{ann.title}:</strong> {ann.message}
-            </span>
-          </div>
-        </div>
-      ))}
+          <ExternalLink className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span className="truncate">Public Booking Page</span>
+        </Link>
+        <Link href="/" onClick={closeDrawer} className={linkClass}>
+          <Home className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span className="truncate">Smile Home</span>
+        </Link>
+      </>
+    );
+  };
 
-      {/* Aligned SaaS Top Command Bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Left: Clinic Identity & Role Context */}
-          <div className="flex min-w-0 items-center gap-3">
+  return (
+    <div className="flex min-h-screen w-full bg-[#F6F8FB] text-slate-950">
+      {/* Desktop Toggleable Sidebar */}
+      <aside
+        aria-label="Front Desk sidebar"
+        aria-hidden={!sidebarOpen}
+        className={cn(
+          "hidden shrink-0 flex-col justify-between overflow-hidden transition-[width,opacity,padding] duration-200 ease-out lg:flex",
+          sidebarOpen
+            ? "w-[260px] p-4 opacity-100"
+            : "pointer-events-none w-0 p-0 opacity-0"
+        )}
+      >
+        <div className="w-[228px] space-y-5">
+          <SidebarDesktopBrandHeader
+            href={buildViewHref("/front-desk")}
+            roleLabel={roleLabel}
+          />
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5">
             <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
               style={{ backgroundColor: clinic.primaryColorHex || "#6C5CE7" }}
             >
               {clinic.name.slice(0, 1).toUpperCase()}
             </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-base font-bold tracking-tight text-slate-950">
-                  {clinic.name}
-                </h1>
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-slate-700"
-                >
-                  Front Desk ·{" "}
-                  {ROLE_LABELS[workspace.user.role] ?? "Receptionist"}
-                </Badge>
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span>
-                  {clinic.city}, {clinic.province}
-                </span>
-                <span aria-hidden="true">·</span>
-                <Link
-                  href={`/c/${clinic.slug}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 font-medium text-slate-600 transition-colors hover:text-[#6C5CE7]"
-                >
-                  Public Booking Page
-                  <ExternalLink className="size-3" />
-                </Link>
-              </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-slate-950">
+                {clinic.name}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {clinic.city}, {clinic.province}
+              </p>
             </div>
           </div>
 
-          {/* Right: Human-Readable Date Controls, Primary CTA & Profile */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-full border border-slate-200/90 bg-[#F8FAFC] p-0.5">
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Previous day"
-                onClick={() => setSelectedDate((d) => addDays(d, -1))}
-                className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <span className="px-2.5 text-xs font-semibold tabular-nums text-slate-900">
-                {formattedSelectedDate}
-              </span>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Next day"
-                onClick={() => setSelectedDate((d) => addDays(d, 1))}
-                className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
+          <div className="space-y-1.5">
+            <p className="px-3 text-xs font-medium text-slate-500">
+              Front Desk
+            </p>
+            {renderSidebarNav()}
+          </div>
 
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isViewingToday}
-              onClick={handleJumpToday}
-              className={cn(
-                "h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold",
-                isViewingToday
-                  ? "text-slate-400"
-                  : "text-slate-800 hover:border-[#6C5CE7]/40 hover:text-[#6C5CE7]"
-              )}
-            >
-              Today
-            </Button>
+          <div className="space-y-1.5 pt-1">
+            <p className="px-3 text-xs font-medium text-slate-500">
+              Workspaces
+            </p>
+            {renderPortalLinks(false)}
+          </div>
+        </div>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={isReadOnly}
-              onClick={openNewWalkIn}
-              className="h-8 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white hover:bg-[#5B4BD6]"
-            >
-              <Plus className="mr-1.5 size-3.5" />
-              Walk-In / Phone Book
-            </Button>
-
-            {canVisitDentistView ? (
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={buildViewHref("/staff")} />}
-                className="h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
-              >
-                <Stethoscope className="mr-1.5 size-3.5" />
-                Dentist
-              </Button>
-            ) : null}
-
-            {workspace.user.role === "clinic_admin" || isSuperAdminOverride ? (
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={buildViewHref("/admin")} />}
-                className="h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
-              >
-                Clinic Admin
-              </Button>
-            ) : null}
-
-            <div className="ml-1 flex items-center">
+        <div className="w-[228px] pt-4">
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+            <div className="flex items-center gap-2.5">
               <UserButton />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-950">
+                  {currentUser
+                    ? `${currentUser.firstName} ${currentUser.lastName}`.trim() ||
+                      roleLabel
+                    : roleLabel}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {currentUser?.email ?? roleLabel}
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <main className="mx-auto flex w-full max-w-[1520px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
+      {/* Main Column — Inset White Sheet on Desktop */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:py-2.5 lg:pr-2.5",
+          !sidebarOpen && "lg:pl-2.5"
+        )}
+      >
+        <div className="flex min-h-screen flex-1 flex-col bg-white lg:min-h-[calc(100vh-1.25rem)] lg:rounded-[24px] lg:border lg:border-slate-200/80">
+          {/* Unified Sticky Top Bar */}
+          <header className="sticky top-0 z-30 border-b border-slate-200/75 bg-white/95 backdrop-blur-md lg:rounded-t-[24px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 lg:px-6">
+              {/* Left: Mobile Drawer Trigger, Desktop Toggle & Active Section */}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                  <SidebarMobileMenuTrigger ariaLabel="Open front desk navigation" />
+                  <SheetContent
+                    side="left"
+                    showCloseButton={false}
+                    className="flex w-[84vw] max-w-[300px] flex-col justify-between bg-[#F6F8FB] p-0"
+                  >
+                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                      <SidebarSheetHeader
+                        href={buildViewHref("/front-desk")}
+                        roleLabel={roleLabel}
+                        onNavigate={() => setMobileNavOpen(false)}
+                      />
+                      <div className="space-y-5 p-4">
+                        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5">
+                          <span
+                            className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                            style={{
+                              backgroundColor:
+                                clinic.primaryColorHex || "#6C5CE7",
+                            }}
+                          >
+                            {clinic.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-slate-950">
+                              {clinic.name}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              {clinic.city}, {clinic.province}
+                            </p>
+                          </div>
+                        </div>
+
+                        {renderSidebarNav(() => setMobileNavOpen(false))}
+
+                        <div className="space-y-1 border-t border-slate-200/70 pt-4">
+                          {renderPortalLinks(true)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200/70 p-4">
+                      <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+                        <div className="flex items-center gap-2.5">
+                          <UserButton />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-slate-950">
+                              {currentUser
+                                ? `${currentUser.firstName} ${currentUser.lastName}`.trim() ||
+                                  roleLabel
+                                : roleLabel}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              {currentUser?.email ?? roleLabel}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </SheetContent>
+                </Sheet>
+
+                <SidebarDesktopToggleButton
+                  sidebarOpen={sidebarOpen}
+                  onToggle={toggleDesktopSidebar}
+                />
+
+                {!sidebarOpen ? (
+                  <Link
+                    href={buildViewHref("/front-desk")}
+                    className="hidden items-center lg:inline-flex"
+                  >
+                    <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                  </Link>
+                ) : null}
+
+                <div className="flex min-w-0 items-center gap-2 text-sm">
+                  {!sidebarOpen ? (
+                    <span className="hidden text-slate-300 lg:inline">/</span>
+                  ) : null}
+                  <span className="truncate font-semibold text-slate-950">
+                    {activeSectionLabel}
+                  </span>
+                  <span className="hidden truncate text-xs text-slate-400 sm:inline">
+                    · {clinic.name}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: Human-Readable Date Controls, Primary CTA & Profile */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center rounded-full border border-slate-200/90 bg-[#F8FAFC] p-0.5">
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Previous day"
+                    onClick={() => setSelectedDate((d) => addDays(d, -1))}
+                    className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </Button>
+                  <span className="px-2.5 text-xs font-semibold tabular-nums text-slate-900">
+                    {formattedSelectedDate}
+                  </span>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Next day"
+                    onClick={() => setSelectedDate((d) => addDays(d, 1))}
+                    className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
+                  >
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isViewingToday}
+                  onClick={handleJumpToday}
+                  className={cn(
+                    "h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold",
+                    isViewingToday
+                      ? "text-slate-400"
+                      : "text-slate-800 hover:border-[#6C5CE7]/40 hover:text-[#6C5CE7]"
+                  )}
+                >
+                  Today
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isReadOnly}
+                  onClick={openNewWalkIn}
+                  className="h-8 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white hover:bg-[#5B4BD6]"
+                >
+                  <Plus className="mr-1.5 size-3.5" />
+                  Walk-In / Phone Book
+                </Button>
+
+                <div className="ml-1 flex items-center">
+                  <UserButton />
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Operational Banners */}
+          {isSuperAdminOverride ? (
+            <div className="border-b border-sky-200/80 bg-sky-50 text-xs text-sky-950">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 lg:px-6">
+                <span className="inline-flex items-center gap-2">
+                  <Eye className="size-4 text-sky-700" />
+                  <strong>Super Admin View-As-Clinic (Read-Only):</strong>{" "}
+                  {clinic.name}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 rounded-full border-sky-300 bg-white px-3 text-xs"
+                  render={<Link href="/super-admin/clinics" />}
+                >
+                  <ArrowLeft className="mr-1 size-3.5" />
+                  Back to Super Admin
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {clinic.status === "past_due" && !isReadOnly ? (
+            <div className="border-b border-amber-200/80 bg-amber-50 text-xs text-amber-950">
+              <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>Subscription Past Due:</strong> Renew before{" "}
+                  {clinic.gracePeriodEndsAt
+                    ? formatDate(clinic.gracePeriodEndsAt)
+                    : "grace period ends"}{" "}
+                  to avoid Read-Only suspension.
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {isReadOnly && !isSuperAdminOverride ? (
+            <div className="border-b border-rose-200/80 bg-rose-50 text-xs text-rose-950">
+              <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
+                <ShieldAlert className="size-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong>Read-Only Mode ({clinic.status}):</strong>{" "}
+                  {readOnlyReason ??
+                    "Schedule viewing is enabled; creating or modifying appointments is paused."}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {(workspace.announcements ?? []).slice(0, 2).map((ann) => (
+            <div
+              key={ann._id}
+              className={cn(
+                "border-b text-xs",
+                ann.severity === "critical"
+                  ? "border-rose-200 bg-rose-50 text-rose-950"
+                  : ann.severity === "warning"
+                    ? "border-amber-200 bg-amber-50 text-amber-950"
+                    : "border-sky-200 bg-sky-50 text-sky-950"
+              )}
+            >
+              <div className="flex items-start gap-2 px-4 py-2 lg:px-6">
+                <Megaphone className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  <strong>{ann.title}:</strong> {ann.message}
+                </span>
+              </div>
+            </div>
+          ))}
+
+          <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         {/* Unified Operations Pulse Strip + Live Operatory Availability Bar */}
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
           <div className="grid grid-cols-2 divide-y divide-slate-200/75 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
@@ -940,41 +1182,10 @@ function ConnectedFrontDesk({
           </section>
         ) : null}
 
-        {/* Main Workspace Tabs + Unified Filter Toolbar */}
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => {
-            if (v === "kanban" || v === "calendar" || v === "waitlist") {
-              setActiveTab(v);
-            }
-          }}
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <TabsList className="w-fit rounded-full border border-slate-200/80 bg-white p-1">
-              <TabsTrigger
-                value="kanban"
-                className="gap-1.5 rounded-full px-4 text-xs font-semibold"
-              >
-                <Kanban className="size-3.5" />
-                Patient Flow ({activeKanbanCount})
-              </TabsTrigger>
-              <TabsTrigger
-                value="calendar"
-                className="gap-1.5 rounded-full px-4 text-xs font-semibold"
-              >
-                <CalendarIcon className="size-3.5" />
-                Master Calendar
-              </TabsTrigger>
-              <TabsTrigger
-                value="waitlist"
-                className="gap-1.5 rounded-full px-4 text-xs font-semibold"
-              >
-                <Users className="size-3.5" />
-                Standby Waitlist ({workspace.waitlist.length})
-              </TabsTrigger>
-            </TabsList>
-
-            {activeTab !== "waitlist" ? (
+        {/* Unified Filter Toolbar (Navigation lives in the toggleable sidebar) */}
+        <div className="space-y-4">
+          {activeTab !== "waitlist" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-full sm:w-64">
                   <Search className="pointer-events-none absolute top-2.5 left-3 size-3.5 text-slate-400" />
@@ -1030,11 +1241,11 @@ function ConnectedFrontDesk({
                   </Button>
                 ) : null}
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
-          {/* TAB 1: LIVE 5-STAGE CHECK-IN KANBAN BOARD */}
-          <TabsContent value="kanban" className="mt-4">
+          {/* VIEW 1: LIVE 5-STAGE CHECK-IN KANBAN BOARD */}
+          {activeTab === "kanban" ? (
             <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {KANBAN_COLUMNS.map((col) => {
                 const cards = filteredTodayAppointments.filter((a) =>
@@ -1287,10 +1498,10 @@ function ConnectedFrontDesk({
                 );
               })}
             </div>
-          </TabsContent>
+          ) : null}
 
-          {/* TAB 2: MULTI-CHAIR & MULTI-DENTIST MASTER CALENDAR */}
-          <TabsContent value="calendar" className="mt-4">
+          {/* VIEW 2: MULTI-CHAIR & MULTI-DENTIST MASTER CALENDAR */}
+          {activeTab === "calendar" ? (
             <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                 <div>
@@ -1326,10 +1537,10 @@ function ConnectedFrontDesk({
                 />
               </div>
             </section>
-          </TabsContent>
+          ) : null}
 
-          {/* TAB 3: ACTIONABLE STANDBY WAITLIST */}
-          <TabsContent value="waitlist" className="mt-4">
+          {/* VIEW 3: ACTIONABLE STANDBY WAITLIST */}
+          {activeTab === "waitlist" ? (
             <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
               <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -1494,9 +1705,11 @@ function ConnectedFrontDesk({
                 )}
               </div>
             </section>
-          </TabsContent>
-        </Tabs>
+          ) : null}
+        </div>
       </main>
+        </div>
+      </div>
 
       {/* Appointment Details, Reassignment & Cancellation Override Dialog */}
       <AppointmentActionDialog

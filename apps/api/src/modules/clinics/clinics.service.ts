@@ -70,7 +70,7 @@ export class ClinicsService {
     private readonly clerkService: ClerkService,
     private readonly notifications: NotificationsService,
     private readonly storageService: StorageService
-  ) {}
+  ) { }
 
   async getWorkspace(tenant: TenantContext, actor: User) {
     const now = new Date();
@@ -184,8 +184,8 @@ export class ClinicsService {
         receiptUrl:
           p.receiptStorageKey && this.storageService.isConfigured
             ? await this.storageService
-                .createPresignedGetUrl(p.receiptStorageKey, 300)
-                .catch(() => null)
+              .createPresignedGetUrl(p.receiptStorageKey, 300)
+              .catch(() => null)
             : null,
       }))
     );
@@ -404,9 +404,9 @@ export class ClinicsService {
             : {}),
           ...(dto.operatingHours !== undefined
             ? {
-                operatingHours:
-                  dto.operatingHours as unknown as Prisma.InputJsonValue,
-              }
+              operatingHours:
+                dto.operatingHours as unknown as Prisma.InputJsonValue,
+            }
             : {}),
         },
         include: { plan: true },
@@ -693,9 +693,9 @@ export class ClinicsService {
           : {}),
         ...(dto.weeklySchedule !== undefined
           ? {
-              weeklySchedule:
-                dto.weeklySchedule as unknown as Prisma.InputJsonValue,
-            }
+            weeklySchedule:
+              dto.weeklySchedule as unknown as Prisma.InputJsonValue,
+          }
           : {}),
       },
     });
@@ -968,13 +968,13 @@ export class ClinicsService {
 
       const upcomingAppointmentsCount = !nextActive
         ? await tx.appointment.count({
-            where: {
-              clinicId: tenant.clinicId,
-              chairId,
-              status: { in: ["pending_approval", "confirmed", "checked_in", "in_chair"] },
-              startTimeUtc: { gte: new Date() },
-            },
-          })
+          where: {
+            clinicId: tenant.clinicId,
+            chairId,
+            status: { in: ["pending_approval", "confirmed", "checked_in", "in_chair"] },
+            startTimeUtc: { gte: new Date() },
+          },
+        })
         : 0;
 
       return {
@@ -1152,7 +1152,7 @@ export class ClinicsService {
       clinicName: tenant.clinic.name,
       inviterName: i.invitedByUser
         ? `${i.invitedByUser.firstName} ${i.invitedByUser.lastName}`.trim() ||
-          i.invitedByUser.email
+        i.invitedByUser.email
         : "",
     }));
 

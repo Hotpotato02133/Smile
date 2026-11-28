@@ -460,11 +460,11 @@ export function BillingManager() {
       </section>
 
       <Tabs defaultValue="ledger">
-        <TabsList className="rounded-full bg-[#F6F8FB] p-1">
-          <TabsTrigger value="ledger" className="rounded-full px-4 text-xs">
+        <TabsList className="smile-scroll-strip max-w-full justify-start rounded-full bg-[#F6F8FB] p-1">
+          <TabsTrigger value="ledger" className="shrink-0 rounded-full px-4 text-xs">
             Invoice Ledger
           </TabsTrigger>
-          <TabsTrigger value="renewals" className="rounded-full px-4 text-xs">
+          <TabsTrigger value="renewals" className="shrink-0 rounded-full px-4 text-xs">
             Renewal Queue ({overview?.renewalQueue.length ?? 0})
           </TabsTrigger>
         </TabsList>
@@ -528,7 +528,7 @@ export function BillingManager() {
               ) : (
                 <>
                   {/* Desktop Table */}
-                  <div className="hidden overflow-x-auto md:block">
+                  <div className="hidden md:block">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
@@ -750,7 +750,7 @@ export function BillingManager() {
               ) : (
                 <>
                   {/* Desktop Table */}
-                  <div className="hidden overflow-x-auto md:block">
+                  <div className="hidden md:block">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">

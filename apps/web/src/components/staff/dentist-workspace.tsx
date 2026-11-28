@@ -6,6 +6,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowLeft,
+  Building2,
   CalendarCheck2,
   CalendarDays,
   CalendarOff,
@@ -13,11 +14,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Eye,
   FileImage,
   FileText,
   Globe,
   HardDrive,
+  Home,
+  Kanban,
   ListFilter,
   Lock,
   Megaphone,
@@ -45,6 +49,14 @@ import { toast } from "sonner";
 import { AccountDeactivatedCard } from "@/components/auth/account-deactivated-card";
 import { Odontogram } from "@/components/clinical/odontogram";
 import { XrayVault } from "@/components/clinical/xray-vault";
+import { SmileLogo } from "@/components/landing/smile-logo";
+import {
+  SidebarDesktopBrandHeader,
+  SidebarDesktopToggleButton,
+  SidebarMobileMenuTrigger,
+  SidebarSheetHeader,
+  useSidebarState,
+} from "@/components/layout/dashboard-sidebar";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { TimeOffBlockerDialog } from "@/components/staff/time-off-blocker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -61,6 +73,7 @@ import {
 } from "@/components/ui/select";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -80,6 +93,8 @@ import {
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import type { Id } from "@/lib/api";
+
+const SIDEBAR_STORAGE_KEY = "smile.dentist.sidebarOpen";
 
 type QueueViewMode = "day" | "week";
 type QueueStatusFilter = "all" | "waiting" | "in_chair" | "completed";
@@ -412,6 +427,9 @@ function ConnectedDentistWorkspace({
     useState<Id<"appointments"> | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<QueueStatusFilter>("all");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { sidebarOpen, toggleSidebar: toggleDesktopSidebar } =
+    useSidebarState(SIDEBAR_STORAGE_KEY);
   const [mobileQueueOpen, setMobileQueueOpen] = useState(false);
   const [timeOffDialogOpen, setTimeOffDialogOpen] = useState(false);
   const [draftsByAppt, setDraftsByAppt] = useState<Record<string, NoteDraft>>(
@@ -963,286 +981,520 @@ function ConnectedDentistWorkspace({
     );
   };
 
-  return (
-    <div className="flex min-h-screen flex-1 flex-col bg-[#F6F8FB] text-slate-950">
-      {/* Operational Banners (Aligned max-w-[1520px] with Front Desk) */}
-      {isSuperAdminOverride ? (
-        <div className="border-b border-sky-200/80 bg-sky-50 text-xs text-sky-950">
-          <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-            <span className="inline-flex items-center gap-2">
-              <Eye className="size-4 text-sky-700" />
-              <strong>Super Admin View-As-Clinic (Read-Only):</strong>{" "}
-              {clinic.name}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 rounded-full border-sky-300 bg-white px-3 text-xs"
-              render={<Link href="/super-admin/clinics" />}
-            >
-              <ArrowLeft className="mr-1 size-3.5" />
-              Back to Super Admin
-            </Button>
-          </div>
-        </div>
-      ) : null}
+  const roleLabel = isSuperAdminOverride
+    ? "Owner"
+    : (ROLE_LABELS[queueData.user.role] ?? "Dentist");
 
-      {clinic.status === "past_due" && !isReadOnly ? (
-        <div className="border-b border-amber-200/80 bg-amber-50 text-xs text-amber-950">
-          <div className="mx-auto flex max-w-[1520px] items-center gap-2 px-4 py-2 sm:px-6">
-            <AlertTriangle className="size-4 shrink-0 text-amber-600" />
-            <span>
-              <strong>Subscription Renewal Needed (Grace Period):</strong>{" "}
-              Clinical charting remains active until{" "}
-              {clinic.gracePeriodEndsAt
-                ? formatDate(clinic.gracePeriodEndsAt)
-                : "grace period ends"}
-              . Please notify your Clinic Admin to renew the plan.
-            </span>
-          </div>
-        </div>
-      ) : null}
+  const activeSectionLabel =
+    viewMode === "week" ? "Weekly Schedule" : "Today's Queue";
 
-      {isReadOnly && !isSuperAdminOverride ? (
-        <div className="border-b border-rose-200/80 bg-rose-50 text-xs text-rose-950">
-          <div className="mx-auto flex max-w-[1520px] items-center gap-2 px-4 py-2 sm:px-6">
-            <ShieldAlert className="size-4 shrink-0 text-rose-600" />
-            <span>
-              <strong>Read-Only Clinical Mode:</strong>{" "}
-              {readOnlyReason ??
-                "Existing patient charts, odontograms, and X-rays remain viewable for clinical continuity, while new writes are paused until subscription renewal."}
-            </span>
-          </div>
-        </div>
-      ) : null}
+  const renderSidebarNav = (onSelect?: () => void) => (
+    <nav aria-label="Clinical workspace navigation" className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={() => {
+          setViewMode("day");
+          onSelect?.();
+        }}
+        aria-current={viewMode === "day" ? "page" : undefined}
+        className={cn(
+          "flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors cursor-pointer",
+          viewMode === "day"
+            ? "bg-[#E9ECF2] font-semibold text-slate-950"
+            : "text-slate-600 hover:bg-[#EDF1F7] hover:text-slate-950"
+        )}
+      >
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <Stethoscope
+            className={cn(
+              "size-4 shrink-0",
+              viewMode === "day" ? "text-[#6C5CE7]" : "text-slate-500"
+            )}
+            aria-hidden="true"
+          />
+          <span className="truncate">Today&apos;s Queue</span>
+        </span>
+        {viewMode === "day" && queueData.queue.length > 0 ? (
+          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-900">
+            {queueData.queue.length}
+          </span>
+        ) : null}
+      </button>
 
-      {(queueData.announcements ?? []).slice(0, 2).map((ann) => (
-        <div
-          key={ann._id}
-          className={cn(
-            "border-b text-xs",
-            ann.severity === "critical"
-              ? "border-rose-200 bg-rose-50 text-rose-950"
-              : ann.severity === "warning"
-                ? "border-amber-200 bg-amber-50 text-amber-950"
-                : "border-sky-200 bg-sky-50 text-sky-950"
-          )}
+      <button
+        type="button"
+        onClick={() => {
+          setViewMode("week");
+          onSelect?.();
+        }}
+        aria-current={viewMode === "week" ? "page" : undefined}
+        className={cn(
+          "flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium transition-colors cursor-pointer",
+          viewMode === "week"
+            ? "bg-[#E9ECF2] font-semibold text-slate-950"
+            : "text-slate-600 hover:bg-[#EDF1F7] hover:text-slate-950"
+        )}
+      >
+        <span className="inline-flex min-w-0 items-center gap-2.5">
+          <CalendarDays
+            className={cn(
+              "size-4 shrink-0",
+              viewMode === "week" ? "text-[#6C5CE7]" : "text-slate-500"
+            )}
+            aria-hidden="true"
+          />
+          <span className="truncate">Weekly Schedule</span>
+        </span>
+        {viewMode === "week" && queueData.queue.length > 0 ? (
+          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-900">
+            {queueData.queue.length}
+          </span>
+        ) : null}
+      </button>
+
+      {queueData.selectedDentistId ? (
+        <button
+          type="button"
+          onClick={() => {
+            setTimeOffDialogOpen(true);
+            onSelect?.();
+          }}
+          className="flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950 cursor-pointer"
         >
-          <div className="mx-auto flex max-w-[1520px] items-start gap-2 px-4 py-2 sm:px-6">
-            <Megaphone className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              <strong>{ann.title}:</strong> {ann.message}
+          <span className="inline-flex min-w-0 items-center gap-2.5">
+            <CalendarOff
+              className="size-4 shrink-0 text-slate-500"
+              aria-hidden="true"
+            />
+            <span className="truncate">Time Off Blocks</span>
+          </span>
+          {upcomingTimeOffBlocks.length > 0 ? (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-900">
+              {upcomingTimeOffBlocks.length}
+            </span>
+          ) : null}
+        </button>
+      ) : null}
+    </nav>
+  );
+
+  const renderPortalLinks = (mobile = false) => {
+    const linkClass = mobile
+      ? "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-white"
+      : "flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950";
+    const closeDrawer = mobile ? () => setMobileNavOpen(false) : undefined;
+
+    return (
+      <>
+        {canAccessFrontDesk ? (
+          <Link
+            href={buildViewHref("/front-desk")}
+            onClick={closeDrawer}
+            className={linkClass}
+          >
+            <Kanban className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="truncate">Front Desk</span>
+          </Link>
+        ) : null}
+        {canAccessClinicAdmin ? (
+          <Link
+            href={buildViewHref("/admin")}
+            onClick={closeDrawer}
+            className={linkClass}
+          >
+            <Building2 className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="truncate">Clinic Admin</span>
+          </Link>
+        ) : null}
+        <Link
+          href={`/c/${clinic.slug}`}
+          target="_blank"
+          onClick={closeDrawer}
+          className={linkClass}
+        >
+          <ExternalLink className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span className="truncate">Public Booking Page</span>
+        </Link>
+        <Link href="/" onClick={closeDrawer} className={linkClass}>
+          <Home className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+          <span className="truncate">Smile Home</span>
+        </Link>
+      </>
+    );
+  };
+
+  const renderSidebarFooter = () => (
+    <div className="space-y-3">
+      {storageQuotaPct !== null && plan?.maxStorageBytes ? (
+        <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+            <span>X-Ray Vault</span>
+            <span className="tabular-nums text-[11px] font-medium text-slate-600">
+              {storageQuotaPct}%
             </span>
           </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width]",
+                storageQuotaPct >= 85
+                  ? "bg-rose-500"
+                  : storageQuotaPct >= 65
+                    ? "bg-amber-500"
+                    : "bg-[#6C5CE7]"
+              )}
+              style={{
+                width: `${storageQuotaPct === 0 ? 0 : Math.min(100, Math.max(storageQuotaPct, 2))}%`,
+              }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            {formatBytes(clinic.storageUsedBytes)} /{" "}
+            {formatBytes(plan.maxStorageBytes)}
+          </p>
         </div>
-      ))}
+      ) : null}
 
-      {/* Aligned SaaS Top Command Bar (1:1 Design Language with Front Desk) */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1520px] flex-col gap-2.5 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          {/* Top Row on Mobile / Left Cluster on Desktop: Clinic Identity & Role */}
-          <div className="flex min-w-0 items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
-                style={{ backgroundColor: clinic.primaryColorHex || "#6C5CE7" }}
-              >
-                {clinic.name.slice(0, 1).toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-base font-bold tracking-tight text-slate-950">
-                    {clinic.name}
-                  </h1>
-                  <Badge
-                    variant="outline"
-                    className="rounded-full border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-slate-700"
-                  >
-                    Clinical · {ROLE_LABELS[queueData.user.role] ?? "Dentist"}
-                  </Badge>
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                  {activeDentist ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-                        <span
-                          className="size-2 rounded-full"
-                          style={{
-                            backgroundColor:
-                              activeDentist.calendarColorHex || "#6C5CE7",
-                          }}
+      <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+        <div className="flex items-center gap-2.5">
+          <UserButton />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-950">
+              {currentUser
+                ? `${currentUser.firstName} ${currentUser.lastName}`.trim() ||
+                  roleLabel
+                : roleLabel}
+            </p>
+            <p className="truncate text-[11px] text-slate-500">
+              {currentUser?.email ?? roleLabel}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen w-full bg-[#F6F8FB] text-slate-950">
+      {/* Desktop Toggleable Sidebar */}
+      <aside
+        aria-label="Clinical workspace sidebar"
+        aria-hidden={!sidebarOpen}
+        className={cn(
+          "hidden shrink-0 flex-col justify-between overflow-hidden transition-[width,opacity,padding] duration-200 ease-out lg:flex",
+          sidebarOpen
+            ? "w-[260px] p-4 opacity-100"
+            : "pointer-events-none w-0 p-0 opacity-0"
+        )}
+      >
+        <div className="w-[228px] space-y-5">
+          <SidebarDesktopBrandHeader
+            href={buildViewHref("/staff")}
+            roleLabel={roleLabel}
+          />
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5">
+            <span
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+              style={{ backgroundColor: clinic.primaryColorHex || "#6C5CE7" }}
+            >
+              {clinic.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-slate-950">
+                {clinic.name}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {activeDentist
+                  ? activeDentist.displayName
+                  : `${clinic.city}, ${clinic.province}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="px-3 text-xs font-medium text-slate-500">
+              Clinical Workspace
+            </p>
+            {renderSidebarNav()}
+          </div>
+
+          <div className="space-y-1.5 pt-1">
+            <p className="px-3 text-xs font-medium text-slate-500">
+              Workspaces
+            </p>
+            {renderPortalLinks(false)}
+          </div>
+        </div>
+
+        <div className="w-[228px] pt-4">{renderSidebarFooter()}</div>
+      </aside>
+
+      {/* Main Column — Inset White Sheet on Desktop */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:py-2.5 lg:pr-2.5",
+          !sidebarOpen && "lg:pl-2.5"
+        )}
+      >
+        <div className="flex min-h-screen flex-1 flex-col bg-white lg:min-h-[calc(100vh-1.25rem)] lg:rounded-[24px] lg:border lg:border-slate-200/80">
+          {/* Unified Sticky Top Command Bar */}
+          <header className="sticky top-0 z-30 border-b border-slate-200/75 bg-white/95 backdrop-blur-md lg:rounded-t-[24px]">
+            <div className="flex flex-col gap-2.5 px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
+              {/* Top Row on Mobile / Left Cluster on Desktop */}
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                    <SidebarMobileMenuTrigger ariaLabel="Open clinical workspace navigation" />
+                    <SheetContent
+                      side="left"
+                      showCloseButton={false}
+                      className="flex w-[84vw] max-w-[300px] flex-col justify-between bg-[#F6F8FB] p-0"
+                    >
+                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                        <SidebarSheetHeader
+                          href={buildViewHref("/staff")}
+                          roleLabel={roleLabel}
+                          onNavigate={() => setMobileNavOpen(false)}
                         />
-                        {activeDentist.displayName}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                    </>
+                        <div className="space-y-5 p-4">
+                          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5">
+                            <span
+                              className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                              style={{
+                                backgroundColor:
+                                  clinic.primaryColorHex || "#6C5CE7",
+                              }}
+                            >
+                              {clinic.name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-slate-950">
+                                {clinic.name}
+                              </p>
+                              <p className="truncate text-[11px] text-slate-500">
+                                {activeDentist
+                                  ? activeDentist.displayName
+                                  : `${clinic.city}, ${clinic.province}`}
+                              </p>
+                            </div>
+                          </div>
+
+                          {renderSidebarNav(() => setMobileNavOpen(false))}
+
+                          <div className="space-y-1 border-t border-slate-200/70 pt-4">
+                            {renderPortalLinks(true)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-200/70 p-4">
+                        {renderSidebarFooter()}
+                      </div>
+                    </SheetContent>
+                  </Sheet>
+
+                  <SidebarDesktopToggleButton
+                    sidebarOpen={sidebarOpen}
+                    onToggle={toggleDesktopSidebar}
+                  />
+
+                  {!sidebarOpen ? (
+                    <Link
+                      href={buildViewHref("/staff")}
+                      className="hidden items-center lg:inline-flex"
+                    >
+                      <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                    </Link>
                   ) : null}
-                  <span>
-                    {clinic.city}, {clinic.province}
+
+                  <div className="flex min-w-0 items-center gap-2 text-sm">
+                    {!sidebarOpen ? (
+                      <span className="hidden text-slate-300 lg:inline">/</span>
+                    ) : null}
+                    <span className="truncate font-semibold text-slate-950">
+                      {activeSectionLabel}
+                    </span>
+                    <span className="hidden truncate text-xs text-slate-400 sm:inline">
+                      · {activeDentist ? activeDentist.displayName : clinic.name}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mobile-only right utility */}
+                <div className="flex shrink-0 items-center gap-2 lg:hidden">
+                  <UserButton />
+                </div>
+              </div>
+
+              {/* Controls Toolbar */}
+              <div className="flex flex-wrap items-center gap-2">
+                {queueData.canSwitchDentist && queueData.dentists.length > 1 ? (
+                  <Select
+                    value={queueData.selectedDentistId ?? ""}
+                    onValueChange={(v) => {
+                      if (v) setPickedDentistId(v as Id<"dentists">);
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full rounded-full border-slate-200/90 bg-white text-xs sm:w-48">
+                      <SelectValue placeholder="Select dentist" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {queueData.dentists.map((d) => (
+                        <SelectItem key={d._id} value={d._id}>
+                          {d.displayName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+
+                {/* Human-Readable Date / Week Stepper */}
+                <div className="flex items-center rounded-full border border-slate-200/90 bg-[#F8FAFC] p-0.5">
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={
+                      viewMode === "week" ? "Previous week" : "Previous day"
+                    }
+                    onClick={() =>
+                      setDateKey((k) => addDaysToDateKey(k, -stepAmount))
+                    }
+                    className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </Button>
+                  <span className="px-2.5 text-xs font-semibold tabular-nums text-slate-900">
+                    {formattedDateLabel}
                   </span>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={viewMode === "week" ? "Next week" : "Next day"}
+                    onClick={() =>
+                      setDateKey((k) => addDaysToDateKey(k, stepAmount))
+                    }
+                    className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
+                  >
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isViewingToday}
+                  onClick={handleJumpToday}
+                  className={cn(
+                    "h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold",
+                    isViewingToday
+                      ? "text-slate-400"
+                      : "text-slate-800 hover:border-[#6C5CE7]/40 hover:text-[#6C5CE7]"
+                  )}
+                >
+                  Today
+                </Button>
+
+                {queueData.selectedDentistId ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setTimeOffDialogOpen(true)}
+                    className="h-8 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white hover:bg-[#5B4BD6]"
+                  >
+                    <CalendarOff className="mr-1.5 size-3.5" />
+                    Time Off
+                    {upcomingTimeOffBlocks.length > 0 ? (
+                      <span className="ml-1.5 inline-flex size-4.5 items-center justify-center rounded-full bg-white/20 text-[10px] font-bold tabular-nums text-white">
+                        {upcomingTimeOffBlocks.length}
+                      </span>
+                    ) : null}
+                  </Button>
+                ) : null}
+
+                <div className="ml-1 hidden items-center lg:flex">
+                  <UserButton />
                 </div>
               </div>
             </div>
+          </header>
 
-            {/* Mobile-only right utility (UserButton stays pinned cleanly on Row 1) */}
-            <div className="flex shrink-0 items-center gap-2 lg:hidden">
-              <UserButton />
+          {/* Operational Banners */}
+          {isSuperAdminOverride ? (
+            <div className="border-b border-sky-200/80 bg-sky-50 text-xs text-sky-950">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 lg:px-6">
+                <span className="inline-flex items-center gap-2">
+                  <Eye className="size-4 text-sky-700" />
+                  <strong>Super Admin View-As-Clinic (Read-Only):</strong>{" "}
+                  {clinic.name}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 rounded-full border-sky-300 bg-white px-3 text-xs"
+                  render={<Link href="/super-admin/clinics" />}
+                >
+                  <ArrowLeft className="mr-1 size-3.5" />
+                  Back to Super Admin
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : null}
 
-          {/* Controls Toolbar (Row 2 on Mobile, Right Cluster on Desktop) */}
-          <div className="flex flex-wrap items-center gap-2">
-            {queueData.canSwitchDentist && queueData.dentists.length > 1 ? (
-              <Select
-                value={queueData.selectedDentistId ?? ""}
-                onValueChange={(v) => {
-                  if (v) setPickedDentistId(v as Id<"dentists">);
-                }}
-              >
-                <SelectTrigger className="h-8 w-full rounded-full border-slate-200/90 bg-white text-xs sm:w-48">
-                  <SelectValue placeholder="Select dentist" />
-                </SelectTrigger>
-                <SelectContent>
-                  {queueData.dentists.map((d) => (
-                    <SelectItem key={d._id} value={d._id}>
-                      {d.displayName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
+          {clinic.status === "past_due" && !isReadOnly ? (
+            <div className="border-b border-amber-200/80 bg-amber-50 text-xs text-amber-950">
+              <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>Subscription Renewal Needed (Grace Period):</strong>{" "}
+                  Clinical charting remains active until{" "}
+                  {clinic.gracePeriodEndsAt
+                    ? formatDate(clinic.gracePeriodEndsAt)
+                    : "grace period ends"}
+                  . Please notify your Clinic Admin to renew the plan.
+                </span>
+              </div>
+            </div>
+          ) : null}
 
-            {/* Day / Week Segmented Pill */}
+          {isReadOnly && !isSuperAdminOverride ? (
+            <div className="border-b border-rose-200/80 bg-rose-50 text-xs text-rose-950">
+              <div className="flex items-center gap-2 px-4 py-2 lg:px-6">
+                <ShieldAlert className="size-4 shrink-0 text-rose-600" />
+                <span>
+                  <strong>Read-Only Clinical Mode:</strong>{" "}
+                  {readOnlyReason ??
+                    "Existing patient charts, odontograms, and X-rays remain viewable for clinical continuity, while new writes are paused until subscription renewal."}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          {(queueData.announcements ?? []).slice(0, 2).map((ann) => (
             <div
-              role="group"
-              aria-label="Queue view range"
-              className="inline-flex items-center rounded-full border border-slate-200/90 bg-[#F8FAFC] p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode("day")}
-                aria-pressed={viewMode === "day"}
-                className={cn(
-                  "h-7 cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors",
-                  viewMode === "day"
-                    ? "bg-slate-950 text-white"
-                    : "text-slate-600 hover:text-slate-950"
-                )}
-              >
-                Day
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("week")}
-                aria-pressed={viewMode === "week"}
-                className={cn(
-                  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors",
-                  viewMode === "week"
-                    ? "bg-slate-950 text-white"
-                    : "text-slate-600 hover:text-slate-950"
-                )}
-              >
-                <CalendarDays className="size-3" />
-                Week
-              </button>
-            </div>
-
-            {/* Human-Readable Date / Week Stepper */}
-            <div className="flex items-center rounded-full border border-slate-200/90 bg-[#F8FAFC] p-0.5">
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={
-                  viewMode === "week" ? "Previous week" : "Previous day"
-                }
-                onClick={() =>
-                  setDateKey((k) => addDaysToDateKey(k, -stepAmount))
-                }
-                className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <span className="px-2.5 text-xs font-semibold tabular-nums text-slate-900">
-                {formattedDateLabel}
-              </span>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={viewMode === "week" ? "Next week" : "Next day"}
-                onClick={() =>
-                  setDateKey((k) => addDaysToDateKey(k, stepAmount))
-                }
-                className="size-7 rounded-full text-slate-600 hover:bg-white hover:text-slate-950"
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isViewingToday}
-              onClick={handleJumpToday}
+              key={ann._id}
               className={cn(
-                "h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold",
-                isViewingToday
-                  ? "text-slate-400"
-                  : "text-slate-800 hover:border-[#6C5CE7]/40 hover:text-[#6C5CE7]"
+                "border-b text-xs",
+                ann.severity === "critical"
+                  ? "border-rose-200 bg-rose-50 text-rose-950"
+                  : ann.severity === "warning"
+                    ? "border-amber-200 bg-amber-50 text-amber-950"
+                    : "border-sky-200 bg-sky-50 text-sky-950"
               )}
             >
-              Today
-            </Button>
-
-            {queueData.selectedDentistId ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setTimeOffDialogOpen(true)}
-                className="h-8 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white hover:bg-[#5B4BD6]"
-              >
-                <CalendarOff className="mr-1.5 size-3.5" />
-                Time Off
-                {upcomingTimeOffBlocks.length > 0 ? (
-                  <span className="ml-1.5 inline-flex size-4.5 items-center justify-center rounded-full bg-white/20 text-[10px] font-bold tabular-nums text-white">
-                    {upcomingTimeOffBlocks.length}
-                  </span>
-                ) : null}
-              </Button>
-            ) : null}
-
-            {canAccessFrontDesk ? (
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={buildViewHref("/front-desk")} />}
-                className="h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300"
-              >
-                Front Desk
-              </Button>
-            ) : null}
-
-            {canAccessClinicAdmin ? (
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={buildViewHref("/admin")} />}
-                className="h-8 rounded-full border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-300"
-              >
-                Clinic Admin
-              </Button>
-            ) : null}
-
-            <div className="ml-1 hidden items-center lg:flex">
-              <UserButton />
+              <div className="flex items-start gap-2 px-4 py-2 lg:px-6">
+                <Megaphone className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  <strong>{ann.title}:</strong> {ann.message}
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
-      </header>
+          ))}
 
-      <main className="mx-auto flex w-full max-w-[1520px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
+          <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         {/* Unified Clinical Pulse Strip (Matches Front Desk Operations Pulse) */}
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
           <div className="grid grid-cols-2 divide-y divide-slate-200/75 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
@@ -1430,17 +1682,33 @@ function ConnectedDentistWorkspace({
                 </SheetTrigger>
                 <SheetContent
                   side="left"
+                  showCloseButton={false}
                   className="flex w-[90vw] max-w-sm flex-col gap-0 bg-white p-0"
                 >
-                  <SheetHeader className="border-b border-slate-100 px-4 py-3.5 text-left">
-                    <SheetTitle className="text-sm font-bold text-slate-950">
-                      {viewMode === "week"
-                        ? "Weekly Chair Queue"
-                        : "My Chair Queue"}
-                    </SheetTitle>
-                    <SheetDescription className="text-xs text-slate-500">
-                      {formattedDateLabel} · Tap a patient to open their chart
-                    </SheetDescription>
+                  <SheetHeader className="flex flex-row items-start justify-between gap-2 border-b border-slate-100 px-4 py-3.5 text-left">
+                    <div className="min-w-0">
+                      <SheetTitle className="text-sm font-bold text-slate-950">
+                        {viewMode === "week"
+                          ? "Weekly Chair Queue"
+                          : "My Chair Queue"}
+                      </SheetTitle>
+                      <SheetDescription className="text-xs text-slate-500">
+                        {formattedDateLabel} · Tap a patient to open their chart
+                      </SheetDescription>
+                    </div>
+                    <SheetClose
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Close queue drawer"
+                          className="size-8 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950 cursor-pointer"
+                        />
+                      }
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </SheetClose>
                   </SheetHeader>
                   {renderQueuePanelBody()}
                 </SheetContent>
@@ -1448,7 +1716,7 @@ function ConnectedDentistWorkspace({
             </div>
 
             {/* Horizontal 1-Tap Patient Quick-Switcher */}
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
+            <div className="smile-scroll-strip -mx-4 flex gap-2 px-4 sm:-mx-6 sm:px-6">
               {queueData.queue.map((item) => {
                 const isSelected = activeAppointment?._id === item._id;
                 const visual = getStatusVisual(item.status);
@@ -2006,6 +2274,8 @@ function ConnectedDentistWorkspace({
           </section>
         </div>
       </main>
+        </div>
+      </div>
 
       {/* Personal Time-Off & Break Blocker Dialog */}
       {queueData.selectedDentistId ? (

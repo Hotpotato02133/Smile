@@ -37,22 +37,51 @@ function roleFromClaims(claims: Record<string, unknown> | null): Role | undefine
   return typeof role === "string" && role ? (role as Role) : undefined;
 }
 
-const clerkHandler = clerkMiddleware(async (auth, req) => {
-  if (!isProtected(req)) return;
+const SIGN_IN_URL = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL?.trim() || "/sign-in";
+const SIGN_UP_URL = process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL?.trim() || "/sign-up";
 
-  await auth.protect();
+function isPrefetchRequest(req: NextRequest): boolean {
+  const secPurpose = req.headers.get("sec-purpose") ?? "";
+  return (
+    req.headers.get("next-router-prefetch") === "1" ||
+    req.headers.has("next-router-segment-prefetch") ||
+    req.headers.get("purpose") === "prefetch" ||
+    secPurpose.includes("prefetch")
+  );
+}
 
-  const { sessionClaims } = await auth();
-  const role = roleFromClaims(sessionClaims as Record<string, unknown> | null);
+const clerkHandler = clerkMiddleware(
+  async (auth, req) => {
+    if (!isProtected(req)) return;
 
-  // Role not in the token yet (webhook still syncing): /post-login resolves it from the API.
-  if (!role) return;
+    // Avoid 307 redirects on background Next.js / browser prefetches when the
+    // short-lived __session cookie is absent or mid-refresh; real navigations
+    // still run auth.protect() and Clerk's document handshake.
+    if (isPrefetchRequest(req)) {
+      const { userId } = await auth();
+      if (!userId) {
+        return new NextResponse(null, { status: 204 });
+      }
+    }
 
-  const rule = ROLE_ROUTES.find((r) => r.matcher(req));
-  if (rule && !rule.roles.includes(role)) {
-    return NextResponse.redirect(new URL("/post-login", req.url));
+    await auth.protect();
+
+    const { sessionClaims } = await auth();
+    const role = roleFromClaims(sessionClaims as Record<string, unknown> | null);
+
+    // Role not in the token yet (webhook still syncing): /post-login resolves it from the API.
+    if (!role) return;
+
+    const rule = ROLE_ROUTES.find((r) => r.matcher(req));
+    if (rule && !rule.roles.includes(role)) {
+      return NextResponse.redirect(new URL("/post-login", req.url));
+    }
+  },
+  {
+    signInUrl: SIGN_IN_URL,
+    signUpUrl: SIGN_UP_URL,
   }
-});
+);
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   const hasClerkKeys = Boolean(
@@ -62,7 +91,10 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
 
   if (!hasClerkKeys) {
     if (isProtected(req)) {
-      return NextResponse.redirect(new URL("/sign-in", req.url));
+      if (isPrefetchRequest(req)) {
+        return new NextResponse(null, { status: 204 });
+      }
+      return NextResponse.redirect(new URL(SIGN_IN_URL, req.url));
     }
     return NextResponse.next();
   }

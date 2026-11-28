@@ -476,11 +476,11 @@ export function UsersInvitationsManager() {
       </section>
 
       <Tabs defaultValue="invitations">
-        <TabsList className="rounded-full bg-[#F6F8FB] p-1">
-          <TabsTrigger value="invitations" className="rounded-full px-4 text-xs">
+        <TabsList className="smile-scroll-strip max-w-full justify-start rounded-full bg-[#F6F8FB] p-1">
+          <TabsTrigger value="invitations" className="shrink-0 rounded-full px-4 text-xs">
             Role Invitations ({invitations?.length ?? 0})
           </TabsTrigger>
-          <TabsTrigger value="directory" className="rounded-full px-4 text-xs">
+          <TabsTrigger value="directory" className="shrink-0 rounded-full px-4 text-xs">
             Active Directory ({allUsers.length})
           </TabsTrigger>
         </TabsList>
@@ -489,7 +489,7 @@ export function UsersInvitationsManager() {
         <TabsContent value="invitations" className="mt-4">
           <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+              <div className="flex flex-wrap gap-1.5">
                 {(
                   [
                     ["all", "All"],
@@ -551,7 +551,7 @@ export function UsersInvitationsManager() {
               ) : (
                 <>
                   {/* Desktop Table */}
-                  <div className="hidden overflow-x-auto md:block">
+                  <div className="hidden md:block">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
@@ -880,7 +880,7 @@ export function UsersInvitationsManager() {
         <TabsContent value="directory" className="mt-4">
           <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+              <div className="flex flex-wrap gap-1.5">
                 {(
                   [
                     ["all", "All Roles"],
@@ -938,7 +938,7 @@ export function UsersInvitationsManager() {
               ) : (
                 <>
                   {/* Desktop Table */}
-                  <div className="hidden overflow-x-auto md:block">
+                  <div className="hidden md:block">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">

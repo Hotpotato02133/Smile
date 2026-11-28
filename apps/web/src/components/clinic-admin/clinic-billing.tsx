@@ -339,7 +339,7 @@ export function ClinicBillingPanel() {
               No subscription invoices recorded yet for this clinic.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="min-w-0">
               <Table>
                 <TableHeader>
                   <TableRow>

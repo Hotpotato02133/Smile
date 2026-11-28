@@ -453,7 +453,7 @@ export function AppointmentsView({
         <div
           role="tablist"
           aria-label="Appointment views"
-          className="inline-flex w-fit items-center rounded-full bg-[#F4F6FA] p-1"
+          className="smile-scroll-strip inline-flex w-fit max-w-full items-center rounded-full bg-[#F4F6FA] p-1"
         >
           <button
             type="button"
@@ -461,7 +461,7 @@ export function AppointmentsView({
             aria-selected={tab === "upcoming"}
             onClick={() => setTab("upcoming")}
             className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+              "shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
               tab === "upcoming"
                 ? "bg-white text-slate-950 shadow-xs"
                 : "text-slate-600 hover:text-slate-950"
@@ -475,7 +475,7 @@ export function AppointmentsView({
             aria-selected={tab === "history"}
             onClick={() => setTab("history")}
             className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+              "shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
               tab === "history"
                 ? "bg-white text-slate-950 shadow-xs"
                 : "text-slate-600 hover:text-slate-950"

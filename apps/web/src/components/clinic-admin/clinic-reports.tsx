@@ -333,7 +333,7 @@ export function ClinicReports() {
                 No service bookings recorded in the last {days} days.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -430,7 +430,7 @@ export function ClinicReports() {
                   </BarChart>
                 </ChartContainer>
 
-                <div className="overflow-x-auto">
+                <div className="min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>

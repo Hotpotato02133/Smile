@@ -12,7 +12,6 @@ import {
   FileHeart,
   Home,
   LayoutDashboard,
-  Menu,
   Search,
   ShieldCheck,
   Users,
@@ -20,6 +19,13 @@ import {
 import { cn } from "cn";
 import { AccountDeactivatedCard } from "@/components/auth/account-deactivated-card";
 import { SmileLogo } from "@/components/landing/smile-logo";
+import {
+  SidebarDesktopBrandHeader,
+  SidebarDesktopToggleButton,
+  SidebarMobileMenuTrigger,
+  SidebarSheetHeader,
+  useSidebarState,
+} from "@/components/layout/dashboard-sidebar";
 import { getErrorMessage } from "@/lib/format";
 import { AppointmentsView } from "@/components/patient/appointments-view";
 import { FamilyHealthView } from "@/components/patient/family-health-view";
@@ -29,14 +35,10 @@ import type { PatientNavTab } from "@/components/patient/types";
 import { WaitlistView } from "@/components/patient/waitlist-view";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
+
+const SIDEBAR_STORAGE_KEY = "smile.patient.sidebarOpen";
 
 const NAV_ITEMS: Array<{
   id: PatientNavTab;
@@ -53,6 +55,8 @@ const NAV_ITEMS: Array<{
 function ConnectedPatientPortal() {
   const [activeTab, setActiveTab] = useState<PatientNavTab>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { sidebarOpen, toggleSidebar: toggleDesktopSidebar } =
+    useSidebarState(SIDEBAR_STORAGE_KEY);
   const [familyCreateOpen, setFamilyCreateOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number>(0);
   const [deactivatedReason, setDeactivatedReason] = useState<string | null>(
@@ -233,20 +237,25 @@ function ConnectedPatientPortal() {
     </nav>
   );
 
+  const activeSectionLabel =
+    NAV_ITEMS.find((item) => item.id === activeTab)?.label ?? "Overview";
+
   return (
     <div className="flex min-h-screen w-full bg-[#F6F8FB] text-slate-950">
-      {/* Desktop Tinted-Frame Sidebar Rail */}
-      <aside className="hidden w-[252px] shrink-0 flex-col justify-between p-4 lg:flex">
-        <div className="space-y-6">
+      {/* Desktop Toggleable Tinted-Frame Sidebar Rail */}
+      <aside
+        aria-label="Patient sidebar"
+        aria-hidden={!sidebarOpen}
+        className={cn(
+          "hidden shrink-0 flex-col justify-between overflow-hidden transition-[width,opacity,padding] duration-200 ease-out lg:flex",
+          sidebarOpen
+            ? "w-[260px] p-4 opacity-100"
+            : "pointer-events-none w-0 p-0 opacity-0"
+        )}
+      >
+        <div className="w-[228px] space-y-6">
           {/* Brand + Workspace Scope */}
-          <div className="flex items-center justify-between px-2 pt-1">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <SmileLogo />
-            </Link>
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-              Patient
-            </span>
-          </div>
+          <SidebarDesktopBrandHeader href="/" roleLabel="Patient" />
 
           <div className="space-y-1.5">
             <p className="px-3 text-xs font-medium text-slate-500">
@@ -278,176 +287,210 @@ function ConnectedPatientPortal() {
         </div>
 
         {/* Bottom Signed-In User Row */}
-        <div className="rounded-2xl bg-white p-3 border border-slate-200/70">
-          <div className="flex items-center gap-2.5">
-            <UserButton />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-slate-950">
-                {data
-                  ? `${data.user.firstName} ${data.user.lastName}`.trim() ||
-                    "Patient Account"
-                  : "Loading…"}
-              </p>
-              <p className="truncate text-[11px] text-slate-500">
-                {data?.user.email ?? "Signed in"}
-              </p>
+        <div className="w-[228px] pt-4">
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+            <div className="flex items-center gap-2.5">
+              <UserButton />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-950">
+                  {data
+                    ? `${data.user.firstName} ${data.user.lastName}`.trim() ||
+                      "Patient Account"
+                    : "Loading…"}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {data?.user.email ?? "Signed in"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content Area (Inset White Sheet on Desktop, Full Width on Mobile) */}
-      <div className="flex min-w-0 flex-1 flex-col lg:py-2.5 lg:pr-2.5">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-[#F6F8FB]/95 px-4 py-3 backdrop-blur-md lg:hidden">
-          <div className="flex items-center gap-2">
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger
-                aria-label="Open patient navigation"
-                className="inline-flex size-9 items-center justify-center rounded-full bg-white text-slate-800 border border-slate-200/80 cursor-pointer"
-              >
-                <Menu className="size-4" aria-hidden="true" />
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[82vw] max-w-xs bg-[#F6F8FB] p-0">
-                <SheetHeader className="border-b border-slate-200/70 px-5 py-4 text-left">
-                  <SheetTitle>
-                    <SmileLogo />
-                  </SheetTitle>
-                </SheetHeader>
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div className="space-y-5">
-                    {renderNavLinks(() => setMobileMenuOpen(false))}
-                    <div className="border-t border-slate-200/70 pt-4 space-y-1">
-                      <Link
-                        href="/clinics"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex h-10 items-center justify-between rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-white"
-                      >
-                        <span className="inline-flex items-center gap-2.5">
-                          <Search className="size-4" aria-hidden="true" />
-                          <span>Find Clinics</span>
-                        </span>
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href="/"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-white"
-                      >
-                        <Home className="size-4" aria-hidden="true" />
-                        <span>Smile Home</span>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-            <Link href="/">
-              <SmileLogo />
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/clinics"
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white"
-            >
-              <span>Book</span>
-              <ArrowUpRight className="size-3" aria-hidden="true" />
-            </Link>
-            <UserButton />
-          </div>
-        </header>
-
-        {/* Mobile Horizontal Tab Switcher */}
-        <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:hidden">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={cn(
-                  "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-                  isActive
-                    ? "bg-slate-950 text-white"
-                    : "bg-white text-slate-700 border border-slate-200/75"
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* White Sheet Canvas */}
-        <main className="flex-1 bg-white px-4 py-6 sm:px-7 sm:py-7 lg:rounded-[24px] lg:border lg:border-slate-200/80 lg:px-9 lg:py-8">
-          <div className="mx-auto w-full max-w-[1160px] space-y-6">
-            {/* System Announcements targeted to all_users */}
-            {data && data.announcements.length > 0 ? (
-              <div className="space-y-2">
-                {data.announcements.map((a) => (
-                  <div
-                    key={a._id}
-                    className={cn(
-                      "flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs",
-                      a.severity === "critical"
-                        ? "border-rose-200 bg-rose-50 text-rose-900"
-                        : a.severity === "warning"
-                          ? "border-amber-200 bg-amber-50 text-amber-900"
-                          : "border-sky-200/80 bg-[#EEF7FD] text-slate-800"
-                    )}
-                  >
-                    <AlertCircle
-                      className="mt-0.5 size-4 shrink-0"
-                      aria-hidden="true"
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:py-2.5 lg:pr-2.5",
+          !sidebarOpen && "lg:pl-2.5"
+        )}
+      >
+        <div className="flex min-h-screen flex-1 flex-col bg-white lg:min-h-[calc(100vh-1.25rem)] lg:rounded-[24px] lg:border lg:border-slate-200/80">
+          {/* Unified Sticky Top Bar */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200/75 bg-white/95 px-4 backdrop-blur-md lg:rounded-t-[24px] lg:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SidebarMobileMenuTrigger ariaLabel="Open patient navigation" />
+                <SheetContent
+                  side="left"
+                  showCloseButton={false}
+                  className="flex w-[84vw] max-w-[300px] flex-col justify-between bg-[#F6F8FB] p-0"
+                >
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                    <SidebarSheetHeader
+                      href="/"
+                      roleLabel="Patient"
+                      onNavigate={() => setMobileMenuOpen(false)}
                     />
-                    <div>
-                      <span className="font-bold">{a.title}: </span>
-                      <span>{a.message}</span>
+                    <div className="space-y-5 p-4">
+                      {renderNavLinks(() => setMobileMenuOpen(false))}
+                      <div className="space-y-1 border-t border-slate-200/70 pt-4">
+                        <Link
+                          href="/clinics"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex h-10 items-center justify-between rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-white"
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <Search className="size-4 text-slate-500" aria-hidden="true" />
+                            <span>Find Clinics</span>
+                          </span>
+                          <ArrowUpRight className="size-3.5 text-slate-400" aria-hidden="true" />
+                        </Link>
+                        <Link
+                          href="/"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-white"
+                        >
+                          <Home className="size-4 text-slate-500" aria-hidden="true" />
+                          <span>Smile Home</span>
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : null}
 
-            {/* Loading Skeleton or Active Workspace View */}
-            {data === undefined ? (
-              <div className="space-y-5">
-                <div className="h-14 w-72 animate-pulse rounded-2xl bg-slate-100" />
-                <div className="h-24 w-full animate-pulse rounded-[20px] bg-slate-100" />
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                  <div className="h-72 animate-pulse rounded-[24px] bg-slate-100 lg:col-span-7" />
-                  <div className="h-72 animate-pulse rounded-[24px] bg-slate-100 lg:col-span-5" />
-                </div>
+                  <div className="border-t border-slate-200/70 p-4">
+                    <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+                      <div className="flex items-center gap-2.5">
+                        <UserButton />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-slate-950">
+                            {data
+                              ? `${data.user.firstName} ${data.user.lastName}`.trim() ||
+                                "Patient Account"
+                              : "Loading…"}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-500">
+                            {data?.user.email ?? "Signed in"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
+
+              <SidebarDesktopToggleButton
+                sidebarOpen={sidebarOpen}
+                onToggle={toggleDesktopSidebar}
+              />
+
+              {!sidebarOpen ? (
+                <Link href="/" className="hidden items-center lg:inline-flex">
+                  <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                </Link>
+              ) : null}
+
+              <div className="flex min-w-0 items-center gap-2 text-sm">
+                {!sidebarOpen ? (
+                  <span className="hidden text-slate-300 lg:inline">/</span>
+                ) : null}
+                <span className="truncate font-semibold text-slate-950">
+                  {activeSectionLabel}
+                </span>
+                <span className="hidden text-xs text-slate-400 sm:inline">
+                  · Patient Portal
+                </span>
               </div>
-            ) : activeTab === "overview" ? (
-              <OverviewView
-                data={data}
-                nowMs={nowMs}
-                onNavigate={setActiveTab}
-                onQuickAddFamily={handleQuickAddFamily}
-              />
-            ) : activeTab === "appointments" ? (
-              <AppointmentsView
-                data={data}
-                nowMs={nowMs}
-                onRefreshNow={() => setNowMs(Date.now())}
-              />
-            ) : activeTab === "family" ? (
-              <FamilyHealthView
-                data={data}
-                createDialogOpen={familyCreateOpen}
-                onCreateDialogOpenChange={setFamilyCreateOpen}
-              />
-            ) : activeTab === "records" ? (
-              <RecordsView data={data} />
-            ) : (
-              <WaitlistView data={data} />
-            )}
-          </div>
-        </main>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/clinics"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#6C5CE7] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#5B4BD6]"
+              >
+                <span>Book</span>
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </Link>
+              {data?.user ? (
+                <div className="hidden text-right sm:block">
+                  <p className="text-xs font-semibold leading-tight text-slate-950">
+                    {`${data.user.firstName} ${data.user.lastName}`.trim() ||
+                      data.user.email}
+                  </p>
+                  <p className="text-[11px] text-slate-500">{data.user.email}</p>
+                </div>
+              ) : null}
+              <UserButton />
+            </div>
+          </header>
+
+          {/* White Sheet Canvas */}
+          <main className="flex-1 px-4 py-6 sm:px-7 sm:py-7 lg:px-9 lg:py-8">
+            <div className="mx-auto w-full max-w-[1160px] space-y-6">
+              {/* System Announcements targeted to all_users */}
+              {data && data.announcements.length > 0 ? (
+                <div className="space-y-2">
+                  {data.announcements.map((a) => (
+                    <div
+                      key={a._id}
+                      className={cn(
+                        "flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs",
+                        a.severity === "critical"
+                          ? "border-rose-200 bg-rose-50 text-rose-900"
+                          : a.severity === "warning"
+                            ? "border-amber-200 bg-amber-50 text-amber-900"
+                            : "border-sky-200/80 bg-[#EEF7FD] text-slate-800"
+                      )}
+                    >
+                      <AlertCircle
+                        className="mt-0.5 size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <span className="font-bold">{a.title}: </span>
+                        <span>{a.message}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {/* Loading Skeleton or Active Workspace View */}
+              {data === undefined ? (
+                <div className="space-y-5">
+                  <div className="h-14 w-72 animate-pulse rounded-2xl bg-slate-100" />
+                  <div className="h-24 w-full animate-pulse rounded-[20px] bg-slate-100" />
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                    <div className="h-72 animate-pulse rounded-[24px] bg-slate-100 lg:col-span-7" />
+                    <div className="h-72 animate-pulse rounded-[24px] bg-slate-100 lg:col-span-5" />
+                  </div>
+                </div>
+              ) : activeTab === "overview" ? (
+                <OverviewView
+                  data={data}
+                  nowMs={nowMs}
+                  onNavigate={setActiveTab}
+                  onQuickAddFamily={handleQuickAddFamily}
+                />
+              ) : activeTab === "appointments" ? (
+                <AppointmentsView
+                  data={data}
+                  nowMs={nowMs}
+                  onRefreshNow={() => setNowMs(Date.now())}
+                />
+              ) : activeTab === "family" ? (
+                <FamilyHealthView
+                  data={data}
+                  createDialogOpen={familyCreateOpen}
+                  onCreateDialogOpenChange={setFamilyCreateOpen}
+                />
+              ) : activeTab === "records" ? (
+                <RecordsView data={data} />
+              ) : (
+                <WaitlistView data={data} />
+              )}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

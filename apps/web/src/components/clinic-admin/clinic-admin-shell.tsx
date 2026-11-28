@@ -10,10 +10,12 @@ import {
   BriefcaseMedical,
   Building2,
   CreditCard,
+  ExternalLink,
   Eye,
+  Home,
+  Kanban,
   LayoutDashboard,
   Megaphone,
-  Menu,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -32,22 +34,26 @@ import {
   useState,
 } from "react";
 import { AccountDeactivatedCard } from "@/components/auth/account-deactivated-card";
+import { SmileLogo } from "@/components/landing/smile-logo";
+import {
+  SidebarDesktopBrandHeader,
+  SidebarDesktopToggleButton,
+  SidebarMobileMenuTrigger,
+  SidebarSheetHeader,
+  useSidebarState,
+} from "@/components/layout/dashboard-sidebar";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { ClinicStatusBadge } from "@/components/super-admin/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatDate, getErrorMessage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import type { Id } from "@/lib/api";
+
+const SIDEBAR_STORAGE_KEY = "smile.clinicAdmin.sidebarOpen";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -59,6 +65,17 @@ const NAV_ITEMS = [
   { href: "/admin/billing", label: "Subscription & Billing", icon: CreditCard },
   { href: "/admin/reports", label: "Local Reports", icon: BarChart3 },
 ] as const;
+
+function isRouteActive(pathname: string, item: (typeof NAV_ITEMS)[number]) {
+  return "exact" in item && item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+function getPageBreadcrumb(pathname: string): string {
+  const active = NAV_ITEMS.find((item) => isRouteActive(pathname, item));
+  return active ? active.label : "Clinic Administration";
+}
 
 type ClinicAdminContextValue = {
   overrideClinicId: Id<"clinics"> | undefined;
@@ -105,30 +122,31 @@ function NavLinks({
   onNavigate?: () => void;
 }) {
   return (
-    <nav
-      className="flex flex-col gap-1 px-3 py-2"
-      aria-label="Clinic Admin navigation"
-    >
+    <nav className="flex flex-col gap-1" aria-label="Clinic Admin navigation">
       {NAV_ITEMS.map((item) => {
-        const isActive =
-          "exact" in item && item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive = isRouteActive(pathname, item);
         const Icon = item.icon;
         return (
           <Link
             key={item.href}
             href={buildHref(item.href)}
             onClick={onNavigate}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors",
               isActive
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+                ? "bg-[#E9ECF2] font-semibold text-slate-950"
+                : "text-slate-600 hover:bg-[#EDF1F7] hover:text-slate-950"
             )}
           >
-            <Icon className="size-4 shrink-0" />
-            <span>{item.label}</span>
+            <Icon
+              className={cn(
+                "size-4 shrink-0",
+                isActive ? "text-[#6C5CE7]" : "text-slate-500"
+              )}
+              aria-hidden="true"
+            />
+            <span className="truncate">{item.label}</span>
           </Link>
         );
       })}
@@ -370,53 +388,147 @@ export function ClinicAdminEnvGate({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarChromeContent({ pathname }: { pathname: string }) {
-  const overrideClinicId = useViewAsClinicId();
-  const workspace = useActiveWorkspace(overrideClinicId);
-  const buildHref = (path: string) => buildClinicHref(path, overrideClinicId);
+function SidebarWorkspaceLinks({
+  buildHref,
+  clinicSlug,
+  onNavigate,
+  mobile = false,
+}: {
+  buildHref: (p: string) => string;
+  clinicSlug?: string;
+  onNavigate?: () => void;
+  mobile?: boolean;
+}) {
+  const linkClass = mobile
+    ? "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-white"
+    : "flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EDF1F7] hover:text-slate-950";
 
   return (
     <>
-      <div className="flex h-14 items-center justify-between border-b px-4">
+      <Link href={buildHref("/front-desk")} onClick={onNavigate} className={linkClass}>
+        <Kanban className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <span className="truncate">Front Desk</span>
+      </Link>
+      <Link href={buildHref("/staff")} onClick={onNavigate} className={linkClass}>
+        <Stethoscope className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <span className="truncate">Dentist Workspace</span>
+      </Link>
+      {clinicSlug ? (
+        <Link
+          href={`/c/${clinicSlug}`}
+          target="_blank"
+          onClick={onNavigate}
+          className={linkClass}
+        >
+          <ExternalLink
+            className="size-4 shrink-0 text-slate-500"
+            aria-hidden="true"
+          />
+          <span className="truncate">Public Booking</span>
+        </Link>
+      ) : null}
+      <Link href="/" onClick={onNavigate} className={linkClass}>
+        <Home className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+        <span className="truncate">Smile Home</span>
+      </Link>
+    </>
+  );
+}
+
+function SidebarChromeContent({ pathname }: { pathname: string }) {
+  const overrideClinicId = useViewAsClinicId();
+  const { isAuthenticated } = useApiAuth();
+  const user = useQuery(api.users.current, isAuthenticated ? {} : "skip");
+  const workspace = useActiveWorkspace(overrideClinicId);
+  const buildHref = (path: string) => buildClinicHref(path, overrideClinicId);
+  const roleLabel = workspace?.isSuperAdminOverride ? "Owner" : "Clinic Admin";
+
+  return (
+    <>
+      <div className="w-[228px] space-y-5">
+        <SidebarDesktopBrandHeader
+          href={buildHref("/admin")}
+          roleLabel={roleLabel}
+        />
+
+        {/* Active Clinic Identity Pill */}
         <Link
           href={buildHref("/admin")}
-          className="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
+          className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5 transition-colors hover:border-slate-300"
         >
           <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
+            className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
             style={{
-              backgroundColor: workspace?.clinic.primaryColorHex ?? "#0284c7",
+              backgroundColor: workspace?.clinic.primaryColorHex ?? "#6C5CE7",
             }}
           >
             {(workspace?.clinic.name ?? "S").slice(0, 1).toUpperCase()}
           </span>
-          <span className="truncate">
-            {workspace?.clinic.name ?? "Clinic Admin"}
-          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-950">
+              {workspace?.clinic.name ?? "Clinic Admin"}
+            </p>
+            <p className="truncate text-[11px] text-slate-500">
+              {workspace?.clinic.city
+                ? `${workspace.clinic.city}, ${workspace.clinic.province}`
+                : "Clinic Workspace"}
+            </p>
+          </div>
         </Link>
+
+        <div className="space-y-1.5">
+          <p className="px-3 text-xs font-medium text-slate-500">
+            Clinic Management
+          </p>
+          <NavLinks pathname={pathname} buildHref={buildHref} />
+        </div>
+
+        <div className="space-y-1.5 pt-1">
+          <p className="px-3 text-xs font-medium text-slate-500">Workspaces</p>
+          <SidebarWorkspaceLinks
+            buildHref={buildHref}
+            clinicSlug={workspace?.clinic.slug}
+          />
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-3">
-        <NavLinks pathname={pathname} buildHref={buildHref} />
-      </div>
-
-      <div className="border-t p-3 text-xs text-muted-foreground">
+      <div className="w-[228px] space-y-3 pt-4">
         {workspace?.plan ? (
           <Link
             href={buildHref("/admin/billing")}
-            className="block space-y-1 rounded-md p-1.5 transition-colors hover:bg-sidebar-accent/60"
+            className="block space-y-1 rounded-2xl border border-slate-200/70 bg-white p-3 text-xs transition-colors hover:border-slate-300"
           >
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-semibold text-slate-900">
                 {workspace.plan.name}
               </span>
               <ClinicStatusBadge status={workspace.clinic.status} />
             </div>
-            <p>Renews {formatDate(workspace.clinic.subscriptionEndsAt)}</p>
+            <p className="text-[11px] text-slate-500">
+              Renews {formatDate(workspace.clinic.subscriptionEndsAt)}
+            </p>
           </Link>
         ) : (
-          <p>Clinic Setup Portal</p>
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3 text-xs text-slate-500">
+            Clinic Setup Portal
+          </div>
         )}
+
+        <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+          <div className="flex items-center gap-2.5">
+            <UserButton />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-slate-950">
+                {user
+                  ? `${user.firstName} ${user.lastName}`.trim() || "Clinic Admin"
+                  : "Loading…"}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {user?.email ?? roleLabel}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );
@@ -425,25 +537,23 @@ function SidebarChromeContent({ pathname }: { pathname: string }) {
 function SidebarChromeFallback({ pathname }: { pathname: string }) {
   return (
     <>
-      <div className="flex h-14 items-center justify-between border-b px-4">
-        <Link
-          href="/admin"
-          className="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
-        >
-          <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
-            style={{ backgroundColor: "#0284c7" }}
-          >
-            S
-          </span>
-          <span className="truncate">Clinic Admin</span>
-        </Link>
+      <div className="w-[228px] space-y-5">
+        <SidebarDesktopBrandHeader href="/admin" roleLabel="Clinic Admin" />
+        <div className="space-y-1.5">
+          <p className="px-3 text-xs font-medium text-slate-500">
+            Clinic Management
+          </p>
+          <NavLinks pathname={pathname} buildHref={(p) => p} />
+        </div>
+        <div className="space-y-1.5 pt-1">
+          <p className="px-3 text-xs font-medium text-slate-500">Workspaces</p>
+          <SidebarWorkspaceLinks buildHref={(p) => p} />
+        </div>
       </div>
-      <div className="flex-1 overflow-y-auto py-3">
-        <NavLinks pathname={pathname} buildHref={(p) => p} />
-      </div>
-      <div className="border-t p-3 text-xs text-muted-foreground">
-        <p>Clinic Setup Portal</p>
+      <div className="w-[228px] pt-4">
+        <div className="rounded-2xl border border-slate-200/70 bg-white p-3 text-xs text-slate-500">
+          Clinic Setup Portal
+        </div>
       </div>
     </>
   );
@@ -546,17 +656,78 @@ function MobileDrawerNav({
   const overrideClinicId = useViewAsClinicId();
   const workspace = useActiveWorkspace(overrideClinicId);
   const buildHref = (path: string) => buildClinicHref(path, overrideClinicId);
+  const roleLabel = workspace?.isSuperAdminOverride ? "Owner" : "Clinic Admin";
 
   return (
     <>
-      <SheetHeader className="border-b px-4 py-3">
-        <SheetTitle>{workspace?.clinic.name ?? "Clinic Admin"}</SheetTitle>
-      </SheetHeader>
-      <NavLinks
-        pathname={pathname}
-        buildHref={buildHref}
-        onNavigate={onNavigate}
-      />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <SidebarSheetHeader
+          href={buildHref("/admin")}
+          roleLabel={roleLabel}
+          onNavigate={onNavigate}
+        />
+        <div className="space-y-5 p-4">
+          {workspace?.clinic ? (
+            <Link
+              href={buildHref("/admin")}
+              onClick={onNavigate}
+              className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5"
+            >
+              <span
+                className="flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                style={{
+                  backgroundColor: workspace.clinic.primaryColorHex ?? "#6C5CE7",
+                }}
+              >
+                {workspace.clinic.name.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-950">
+                  {workspace.clinic.name}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {workspace.clinic.city}, {workspace.clinic.province}
+                </p>
+              </div>
+            </Link>
+          ) : null}
+
+          <NavLinks
+            pathname={pathname}
+            buildHref={buildHref}
+            onNavigate={onNavigate}
+          />
+
+          <div className="space-y-1 border-t border-slate-200/70 pt-4">
+            <SidebarWorkspaceLinks
+              buildHref={buildHref}
+              clinicSlug={workspace?.clinic.slug}
+              onNavigate={onNavigate}
+              mobile
+            />
+          </div>
+        </div>
+      </div>
+
+      {workspace?.plan ? (
+        <div className="border-t border-slate-200/70 p-4">
+          <Link
+            href={buildHref("/admin/billing")}
+            onClick={onNavigate}
+            className="block space-y-1 rounded-2xl border border-slate-200/70 bg-white p-3 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-semibold text-slate-900">
+                {workspace.plan.name}
+              </span>
+              <ClinicStatusBadge status={workspace.clinic.status} />
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Renews {formatDate(workspace.clinic.subscriptionEndsAt)}
+            </p>
+          </Link>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -566,13 +737,13 @@ function ConnectedHeaderIdentity() {
   const user = useQuery(api.users.current, isAuthenticated ? {} : "skip");
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2.5">
       {user?.isActive ? (
         <div className="hidden text-right sm:block">
-          <p className="text-xs font-medium leading-tight">
+          <p className="text-xs font-semibold leading-tight text-slate-950">
             {`${user.firstName} ${user.lastName}`.trim() || user.email}
           </p>
-          <p className="text-[11px] capitalize text-muted-foreground">
+          <p className="text-[11px] capitalize text-slate-500">
             {user.role.replace("_", " ")}
           </p>
         </div>
@@ -606,88 +777,119 @@ function ClinicAdminShellLayout({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { sidebarOpen, toggleSidebar } = useSidebarState(SIDEBAR_STORAGE_KEY);
+  const sectionTitle = getPageBreadcrumb(pathname);
 
   return (
-    <div className="flex min-h-screen flex-1 bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar lg:flex">
+    <div className="flex min-h-screen w-full bg-[#F6F8FB] text-slate-950">
+      {/* Desktop Toggleable Sidebar */}
+      <aside
+        aria-label="Clinic Admin sidebar"
+        aria-hidden={!sidebarOpen}
+        className={cn(
+          "hidden shrink-0 flex-col justify-between overflow-hidden transition-[width,opacity,padding] duration-200 ease-out lg:flex",
+          sidebarOpen
+            ? "w-[260px] p-4 opacity-100"
+            : "pointer-events-none w-0 p-0 opacity-0"
+        )}
+      >
         {isConfigured ? (
           <Suspense fallback={<SidebarChromeFallback pathname={pathname} />}>
             <SidebarChromeContent pathname={pathname} />
           </Suspense>
         ) : (
-          <>
-            <div className="flex h-14 items-center justify-between border-b px-4">
-              <span className="font-semibold tracking-tight">Clinic Admin</span>
-              <Badge variant="outline">Setup</Badge>
-            </div>
-            <div className="flex-1 py-3">
-              <NavLinks pathname={pathname} buildHref={(p) => p} />
-            </div>
-          </>
+          <SidebarChromeFallback pathname={pathname} />
         )}
       </aside>
 
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {isConfigured ? (
-          <Suspense fallback={null}>
-            <TopStatusBanners />
-          </Suspense>
-        ) : null}
-
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:px-6">
-          <div className="flex items-center gap-3">
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    className="lg:hidden"
-                    aria-label="Open menu"
-                  />
-                }
-              >
-                <Menu className="size-4" />
-              </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-0">
-                <Suspense
-                  fallback={
-                    <>
-                      <SheetHeader className="border-b px-4 py-3">
-                        <SheetTitle>Clinic Admin</SheetTitle>
-                      </SheetHeader>
-                      <NavLinks
-                        pathname={pathname}
-                        buildHref={(p) => p}
-                        onNavigate={() => setMobileOpen(false)}
-                      />
-                    </>
-                  }
+      {/* Main Column — Inset White Sheet on Desktop */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:py-2.5 lg:pr-2.5",
+          !sidebarOpen && "lg:pl-2.5"
+        )}
+      >
+        <div className="flex min-h-screen flex-1 flex-col bg-white lg:min-h-[calc(100vh-1.25rem)] lg:rounded-[24px] lg:border lg:border-slate-200/80">
+          {/* Unified Sticky Top Bar */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200/75 bg-white/95 px-4 backdrop-blur-md lg:rounded-t-[24px] lg:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SidebarMobileMenuTrigger ariaLabel="Open clinic admin navigation" />
+                <SheetContent
+                  side="left"
+                  showCloseButton={false}
+                  className="flex w-[84vw] max-w-[300px] flex-col justify-between bg-[#F6F8FB] p-0"
                 >
-                  <MobileDrawerNav
-                    pathname={pathname}
-                    onNavigate={() => setMobileOpen(false)}
-                  />
-                </Suspense>
-              </SheetContent>
-            </Sheet>
-            <span className="text-sm font-semibold tracking-tight">
-              Clinic Administration
-            </span>
-          </div>
+                  <Suspense
+                    fallback={
+                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                        <SidebarSheetHeader
+                          href="/admin"
+                          roleLabel="Clinic Admin"
+                          onNavigate={() => setMobileOpen(false)}
+                        />
+                        <div className="space-y-5 p-4">
+                          <NavLinks
+                            pathname={pathname}
+                            buildHref={(p) => p}
+                            onNavigate={() => setMobileOpen(false)}
+                          />
+                        </div>
+                      </div>
+                    }
+                  >
+                    <MobileDrawerNav
+                      pathname={pathname}
+                      onNavigate={() => setMobileOpen(false)}
+                    />
+                  </Suspense>
+                </SheetContent>
+              </Sheet>
+
+              <SidebarDesktopToggleButton
+                sidebarOpen={sidebarOpen}
+                onToggle={toggleSidebar}
+              />
+
+              {!sidebarOpen ? (
+                <Link
+                  href="/admin"
+                  className="hidden items-center lg:inline-flex"
+                >
+                  <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                </Link>
+              ) : null}
+
+              <div className="flex min-w-0 items-center gap-2 text-sm">
+                {!sidebarOpen ? (
+                  <span className="hidden text-slate-300 lg:inline">/</span>
+                ) : null}
+                <span className="truncate font-semibold text-slate-950">
+                  {sectionTitle}
+                </span>
+                <span className="hidden text-xs text-slate-400 sm:inline">
+                  · Clinic Administration
+                </span>
+              </div>
+            </div>
+
+            {isConfigured ? (
+              <ConnectedHeaderIdentity />
+            ) : (
+              <Badge variant="outline">Setup Mode</Badge>
+            )}
+          </header>
 
           {isConfigured ? (
-            <ConnectedHeaderIdentity />
-          ) : (
-            <Badge variant="outline">Setup Mode</Badge>
-          )}
-        </header>
+            <Suspense fallback={null}>
+              <TopStatusBanners />
+            </Suspense>
+          ) : null}
 
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 lg:p-6">
-          {children}
-        </main>
+          <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

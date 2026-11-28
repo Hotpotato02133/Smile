@@ -104,7 +104,7 @@ export class AppointmentsService {
     private readonly auditService: AuditService,
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService
-  ) {}
+  ) { }
 
   /**
    * Core Law #5 concurrency-safe booking transaction:
@@ -197,7 +197,7 @@ export class AppointmentsService {
           throw new DomainException(
             API_ERROR_CODES.SLOT_UNAVAILABLE,
             check.reason ??
-              "This time slot is no longer available. Please select another slot.",
+            "This time slot is no longer available. Please select another slot.",
             HttpStatus.CONFLICT
           );
         }
@@ -292,19 +292,19 @@ export class AppointmentsService {
   >(a: T) {
     const mh = a.patient.medicalHistory as
       | {
-          allergies?: string[];
-          isTakingBloodThinners?: boolean;
-          isPregnant?: boolean;
-          dentalAnxietyLevel?: string;
-        }
+        allergies?: string[];
+        isTakingBloodThinners?: boolean;
+        isPregnant?: boolean;
+        dentalAnxietyLevel?: string;
+      }
       | null
       | undefined;
     const hasMedicalAlert = Boolean(
       mh &&
-        ((mh.allergies?.length ?? 0) > 0 ||
-          mh.isTakingBloodThinners ||
-          mh.isPregnant ||
-          mh.dentalAnxietyLevel === "severe")
+      ((mh.allergies?.length ?? 0) > 0 ||
+        mh.isTakingBloodThinners ||
+        mh.isPregnant ||
+        mh.dentalAnxietyLevel === "severe")
     );
     return {
       ...a,
@@ -315,9 +315,9 @@ export class AppointmentsService {
       noShowCount: a.patient.noShowCount ?? 0,
       ...(a.dentist
         ? {
-            dentistName: a.dentist.displayName,
-            dentistColorHex: a.dentist.calendarColorHex,
-          }
+          dentistName: a.dentist.displayName,
+          dentistColorHex: a.dentist.calendarColorHex,
+        }
         : {}),
       chairName: a.chair.name,
       chairRoomCode: a.chair.roomCode,
@@ -330,11 +330,11 @@ export class AppointmentsService {
       medicalHistory: mh,
       medicalSummary: mh
         ? {
-            allergies: mh.allergies ?? [],
-            isTakingBloodThinners: Boolean(mh.isTakingBloodThinners),
-            isPregnant: Boolean(mh.isPregnant),
-            dentalAnxietyLevel: mh.dentalAnxietyLevel ?? "none",
-          }
+          allergies: mh.allergies ?? [],
+          isTakingBloodThinners: Boolean(mh.isTakingBloodThinners),
+          isPregnant: Boolean(mh.isPregnant),
+          dentalAnxietyLevel: mh.dentalAnxietyLevel ?? "none",
+        }
         : null,
     };
   }
@@ -535,24 +535,24 @@ export class AppointmentsService {
 
     const appointmentsRaw = selectedDentistId
       ? await this.prisma.appointment.findMany({
-          where: {
-            clinicId: tenant.clinicId,
-            dentistId: selectedDentistId,
-            dateKey:
-              rangeStart && rangeEnd
-                ? { gte: rangeStart, lte: rangeEnd }
-                : targetDate,
+        where: {
+          clinicId: tenant.clinicId,
+          dentistId: selectedDentistId,
+          dateKey:
+            rangeStart && rangeEnd
+              ? { gte: rangeStart, lte: rangeEnd }
+              : targetDate,
+        },
+        include: {
+          patient: true,
+          dentist: {
+            select: { id: true, displayName: true, calendarColorHex: true },
           },
-          include: {
-            patient: true,
-            dentist: {
-              select: { id: true, displayName: true, calendarColorHex: true },
-            },
-            chair: { select: { id: true, name: true, roomCode: true } },
-            service: true,
-          },
-          orderBy: { startTimeUtc: "asc" },
-        })
+          chair: { select: { id: true, name: true, roomCode: true } },
+          service: true,
+        },
+        orderBy: { startTimeUtc: "asc" },
+      })
       : [];
 
     const readOnlyState = evaluateClinicReadOnlyState(
@@ -597,13 +597,13 @@ export class AppointmentsService {
         clinicId: tenant.clinicId,
         ...(q
           ? {
-              OR: [
-                { firstName: { contains: q, mode: "insensitive" } },
-                { lastName: { contains: q, mode: "insensitive" } },
-                { phone: { contains: q, mode: "insensitive" } },
-                { email: { contains: q, mode: "insensitive" } },
-              ],
-            }
+            OR: [
+              { firstName: { contains: q, mode: "insensitive" } },
+              { lastName: { contains: q, mode: "insensitive" } },
+              { phone: { contains: q, mode: "insensitive" } },
+              { email: { contains: q, mode: "insensitive" } },
+            ],
+          }
           : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -981,9 +981,9 @@ export class AppointmentsService {
       }),
       dto.preferredDentistId
         ? this.prisma.dentist.findFirst({
-            where: { id: dto.preferredDentistId, clinicId: tenant.clinicId },
-            select: { id: true },
-          })
+          where: { id: dto.preferredDentistId, clinicId: tenant.clinicId },
+          select: { id: true },
+        })
         : Promise.resolve(null),
     ]);
 
@@ -1125,11 +1125,11 @@ export class AppointmentsService {
   ) {
     const resolvedDentist = dentistId
       ? await this.prisma.dentist.findFirst({
-          where: { id: dentistId, clinicId: tenant.clinicId },
-        })
+        where: { id: dentistId, clinicId: tenant.clinicId },
+      })
       : await this.prisma.dentist.findFirst({
-          where: { userId: actor.id, clinicId: tenant.clinicId },
-        });
+        where: { userId: actor.id, clinicId: tenant.clinicId },
+      });
     if (!resolvedDentist) return [];
     return this.prisma.dentistTimeOff.findMany({
       where: {
@@ -1152,11 +1152,11 @@ export class AppointmentsService {
     const resolvedDentist =
       canManageAny && params.dentistId
         ? await this.prisma.dentist.findFirst({
-            where: { id: params.dentistId, clinicId: tenant.clinicId },
-          })
+          where: { id: params.dentistId, clinicId: tenant.clinicId },
+        })
         : await this.prisma.dentist.findFirst({
-            where: { userId: actor.id, clinicId: tenant.clinicId },
-          });
+          where: { userId: actor.id, clinicId: tenant.clinicId },
+        });
     if (
       !resolvedDentist ||
       !Number.isFinite(params.startTimeUtc) ||
@@ -1195,11 +1195,11 @@ export class AppointmentsService {
     const resolvedDentist =
       canManageAny && body.dentistId
         ? await this.prisma.dentist.findFirst({
-            where: { id: body.dentistId, clinicId: tenant.clinicId },
-          })
+          where: { id: body.dentistId, clinicId: tenant.clinicId },
+        })
         : await this.prisma.dentist.findFirst({
-            where: { userId: actor.id, clinicId: tenant.clinicId },
-          });
+          where: { userId: actor.id, clinicId: tenant.clinicId },
+        });
     if (!resolvedDentist) {
       throw new DomainException(
         API_ERROR_CODES.NOT_FOUND,

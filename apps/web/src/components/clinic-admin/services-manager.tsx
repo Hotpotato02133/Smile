@@ -256,10 +256,10 @@ export function ServicesManager() {
             value={categoryFilter}
             onValueChange={(v) => setCategoryFilter(v as "all" | ServiceCategory)}
           >
-            <TabsList className="flex-wrap">
-              <TabsTrigger value="all">All</TabsTrigger>
+            <TabsList className="smile-scroll-strip max-w-full justify-start">
+              <TabsTrigger value="all" className="shrink-0">All</TabsTrigger>
               {CATEGORIES.map((cat) => (
-                <TabsTrigger key={cat} value={cat}>
+                <TabsTrigger key={cat} value={cat} className="shrink-0">
                   {cat}
                 </TabsTrigger>
               ))}
