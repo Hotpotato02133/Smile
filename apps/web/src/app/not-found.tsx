@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { SmileLogo } from "@/components/landing/smile-logo";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-[75vh] flex-col items-center justify-center bg-[#F8FAFC] px-6 py-16 text-center">
       <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 shadow-sm">
+        <SmileLogo variant="full" size="md" className="mx-auto mb-4" />
         <p className="text-xs font-semibold uppercase tracking-widest text-[#6C5CE7]">
           404 · Not Found
         </p>

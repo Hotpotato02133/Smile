@@ -385,7 +385,7 @@ function ConnectedPatientPortal() {
 
               {!sidebarOpen ? (
                 <Link href="/" className="hidden items-center lg:inline-flex">
-                  <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                  <SmileLogo variant="wordmark" size="sm" />
                 </Link>
               ) : null}
 

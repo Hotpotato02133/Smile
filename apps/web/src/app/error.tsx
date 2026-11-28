@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { SmileLogo } from "@/components/landing/smile-logo";
 
 export default function AppError({
   error,
@@ -17,10 +18,8 @@ export default function AppError({
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center bg-[#F8FAFC] px-6 py-16 text-center">
       <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#6C5CE7]">
-          Smile Dental
-        </p>
-        <h1 className="mt-2 text-xl font-bold text-slate-950">
+        <SmileLogo variant="full" size="md" className="mx-auto mb-4" />
+        <h1 className="text-xl font-bold text-slate-950">
           Something went wrong
         </h1>
         <p className="mt-2 text-sm text-slate-600">

@@ -802,7 +802,7 @@ function ConnectedFrontDesk({
                     href={buildViewHref("/front-desk")}
                     className="hidden items-center lg:inline-flex"
                   >
-                    <SmileLogo markClassName="size-7" textClassName="text-xs" />
+                    <SmileLogo variant="wordmark" size="sm" />
                   </Link>
                 ) : null}
 

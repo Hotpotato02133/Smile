@@ -312,7 +312,12 @@ export function LandingNavbar() {
             onClick={() => setActiveSectionId("")}
             className="group inline-flex min-h-11 items-center rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C5CE7]"
           >
-            <SmileLogo markClassName="transition-transform duration-200 group-hover:scale-105" />
+            <SmileLogo
+              variant="full"
+              size={isScrolled ? "sm" : "md"}
+              priority
+              markClassName="transition-all duration-200 group-hover:scale-105"
+            />
           </Link>
         </div>
 

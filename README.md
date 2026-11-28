@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/smile-logo-full-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="apps/web/public/brand/smile-logo-full.png" />
+    <img src="apps/web/public/brand/smile-logo-full.png" alt="Smile Dental Scheduling System" width="180" />
+  </picture>
+</p>
+
 # Smile Dental Scheduling System
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org/)

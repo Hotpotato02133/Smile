@@ -139,7 +139,7 @@ export function FaqCtaFooter() {
         <div className="mx-auto w-full max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <SmileLogo />
+              <SmileLogo variant="full" size="lg" />
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-700">
                 Multi-tenant dental practice management, dual-resource dentist
                 and chair scheduling, and interactive 32-tooth clinical charting

@@ -117,9 +117,9 @@ export function AuthPageShell({ mode, children }: AuthPageShellProps) {
             <Link
               href="/"
               aria-label="Smile Home"
-              className="inline-flex items-center rounded-full bg-white/14 px-4 py-2 backdrop-blur-md transition-colors hover:bg-white/22"
+              className="inline-flex items-center rounded-2xl bg-white/14 px-4 py-2.5 backdrop-blur-md transition-colors hover:bg-white/22"
             >
-              <SmileLogo inverted />
+              <SmileLogo variant="full" size="md" inverted priority />
             </Link>
 
             <Link
@@ -197,9 +197,9 @@ export function AuthPageShell({ mode, children }: AuthPageShellProps) {
           <Link
             href="/"
             aria-label="Smile Home"
-            className="inline-flex shrink-0 items-center rounded-full bg-[#F5F7FA] px-3.5 py-1.5 lg:hidden"
+            className="inline-flex shrink-0 items-center rounded-full bg-[#F5F7FA] px-3.5 py-2 lg:hidden"
           >
-            <SmileLogo />
+            <SmileLogo variant="wordmark" size="sm" priority />
           </Link>
 
           <Link
@@ -221,6 +221,7 @@ export function AuthPageShell({ mode, children }: AuthPageShellProps) {
         <main className="mx-auto my-8 flex w-full max-w-[440px] flex-1 flex-col justify-center">
           {/* Compact Mobile Branded Banner */}
           <div className="mb-6 rounded-[24px] bg-[#EEF7FD] p-5 lg:hidden">
+            <SmileLogo variant="full" size="sm" className="mb-3" />
             <h2 className="font-heading text-2xl leading-[1.15] font-bold tracking-[-0.025em] text-slate-950">
               {isSignIn ? "Welcome back to Smile" : "Create your Smile account"}
             </h2>

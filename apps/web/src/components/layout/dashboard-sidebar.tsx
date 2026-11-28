@@ -171,7 +171,7 @@ export function SidebarDesktopBrandHeader({
         href={href}
         className="inline-flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5CE7]"
       >
-        <SmileLogo />
+        <SmileLogo variant="full" size="md" priority />
       </Link>
       <SidebarRolePill label={roleLabel} />
     </div>
@@ -201,10 +201,10 @@ export function SidebarSheetHeader({
         onClick={onNavigate}
         className="inline-flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5CE7]"
       >
-        <SmileLogo />
+        <SmileLogo variant="full" size="sm" />
       </Link>
     ) : (
-      <SmileLogo />
+      <SmileLogo variant="full" size="sm" />
     ));
 
   return (

@@ -10,6 +10,12 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-6 py-16 text-center font-sans text-slate-900">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/smile-logo-full.png"
+            alt="Smile Dental Scheduling System"
+            className="mx-auto mb-4 h-12 w-auto object-contain"
+          />
           <h1 className="text-xl font-bold text-slate-950">
             Smile encountered a problem
           </h1>

@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
+import { SmileLogo } from "@/components/landing/smile-logo";
 import { useEnvConfig } from "@/components/providers/app-providers";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -156,9 +157,9 @@ export function ClinicsDirectory() {
 
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-background">
-      <header className="flex items-center justify-between border-b px-6 py-4">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          Smile
+      <header className="flex items-center justify-between border-b px-6 py-3.5">
+        <Link href="/" aria-label="Smile Home" className="inline-flex items-center">
+          <SmileLogo variant="full" size="md" priority />
         </Link>
         <AuthHeaderControls />
       </header>

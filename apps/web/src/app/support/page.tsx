@@ -86,8 +86,8 @@ function SupportContent() {
     <div className="flex min-h-screen w-full flex-1 flex-col bg-[#F6F8FB] text-slate-950">
       <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link href="/">
-            <SmileLogo />
+          <Link href="/" aria-label="Smile Home" className="inline-flex items-center">
+            <SmileLogo variant="wordmark" size="md" priority />
           </Link>
           <div className="flex items-center gap-2">
             <Button
