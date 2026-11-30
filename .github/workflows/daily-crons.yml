@@ -25,6 +25,7 @@ on:
 jobs:
   trigger-cron:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Determine target cron job
         id: select
@@ -41,15 +42,44 @@ jobs:
             echo "job=rollup-daily-analytics" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Invoke secured internal cron endpoint (wakes Render Free if asleep)
+      - name: Wake API and invoke secured internal cron endpoint
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CRON_JOB: ${{ steps.select.outputs.job }}
         run: |
           if [ -z "$API_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "API_BASE_URL and CRON_SECRET repository secrets must be configured."
+            echo "::error::API_BASE_URL and CRON_SECRET repository secrets must be configured under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          curl --fail --show-error --silent --retry 3 --retry-delay 15 --max-time 90 \
-            -X POST "${API_BASE_URL%/}/api/v1/internal/cron/${{ steps.select.outputs.job }}" \
-            -H "X-Cron-Secret: ${CRON_SECRET}"
+
+          # Normalize to bare origin even if a trailing slash or /api/v1 was included
+          BASE_URL="${API_BASE_URL%/}"
+          BASE_URL="${BASE_URL%/api/v1}"
+
+          echo "Waking API host via GET /health/live..."
+          AWAKE=0
+          for attempt in $(seq 1 12); do
+            STATUS=$(curl --silent --output /dev/null --write-out "%{http_code}" --max-time 15 "${BASE_URL}/health/live" || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "API is awake (attempt ${attempt}, HTTP 200)."
+              AWAKE=1
+              break
+            fi
+            echo "API not ready yet (attempt ${attempt}/12, HTTP ${STATUS}); waiting 10s..."
+            sleep 10
+          done
+
+          if [ "$AWAKE" != "1" ]; then
+            echo "::error::API did not become reachable at /health/live within 120s."
+            exit 1
+          fi
+
+          # Warm up Neon PostgreSQL connection pool before invoking the cron job (non-blocking if Redis is degraded)
+          curl --silent --max-time 20 "${BASE_URL}/health" >/dev/null || true
+
+          echo "Triggering POST /api/v1/internal/cron/${CRON_JOB}..."
+          RESPONSE=$(curl --fail-with-body --show-error --silent --max-time 90 \
+            -X POST "${BASE_URL}/api/v1/internal/cron/${CRON_JOB}" \
+            -H "X-Cron-Secret: ${CRON_SECRET}")
+          echo "Cron job '${CRON_JOB}' succeeded: ${RESPONSE}"

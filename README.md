@@ -396,14 +396,15 @@ npm run infra:down
 
 The repository ships with production-ready deployment manifests for zero-cost hosting:
 
-1. **Frontend (`apps/web`) → Vercel Hobby** ([`vercel.json`](./vercel.json))
-   - Import the repository in Vercel with root directory left at the monorepo root (or configured per `vercel.json`), which builds `@smile/shared` followed by `@smile/web`.
-   - Set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`.
+1. **Frontend (`apps/web`) → Vercel Hobby** ([`apps/web/vercel.json`](./apps/web/vercel.json) / [`vercel.json`](./vercel.json))
+   - Import the repository in Vercel and set **Root Directory** to `apps/web` (recommended for Next.js monorepos; `apps/web/package.json` builds `@smile/shared` before `next build`).
+   - Set `NEXT_PUBLIC_API_URL` (bare Render origin, e.g. `https://smile-dental-api.onrender.com`, without `/api/v1`), `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`.
 2. **Backend (`apps/api`) → Render Free Web Service** ([`render.yaml`](./render.yaml) + [`apps/api/Dockerfile`](./apps/api/Dockerfile))
-   - Deploys the multi-stage Node 24 Alpine container with `NODE_OPTIONS="--max-old-space-size=384"`, `ENABLE_BULLMQ_WORKER="false"`, and health checks on `/health/live`.
+   - Deploys the multi-stage Node 24 Alpine container with `NODE_OPTIONS="--max-old-space-size=384"`, `ENABLE_BULLMQ_WORKER="false"`, health checks on `/health/live`, and a private **Render Key Value Free** (`smile-dental-redis`, 25 MB Valkey) instance automatically wired to `REDIS_URL`.
+   - Set all remaining `sync: false` environment variables (Neon `DATABASE_URL`/`DIRECT_URL`, Cloudflare R2 keys + bucket CORS for your Vercel origin, Clerk keys + webhook secret, `CORS_ORIGIN`, `APP_BASE_URL`, `CRON_SECRET`, and Gmail SMTP / Resend credentials).
    - Run `npm run prisma:migrate:deploy --workspace=@smile/api` and `npm run prisma:seed --workspace=@smile/api` against your production Neon PostgreSQL database.
 3. **GitHub Actions Cron Secrets**
-   - Add `API_BASE_URL` and `CRON_SECRET` to **GitHub Repository Settings → Secrets and variables → Actions** to enable `.github/workflows/daily-crons.yml`.
+   - Add `API_BASE_URL` (bare Render origin, without `/api/v1`) and `CRON_SECRET` (matching Render) to **GitHub Repository Settings → Secrets and variables → Actions** to enable `.github/workflows/daily-crons.yml`.
 
 ---
 

@@ -26,7 +26,10 @@ services:
       - key: DIRECT_URL
         sync: false
       - key: REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: smile-dental-redis
+          property: connectionString
       - key: CLERK_SECRET_KEY
         sync: false
       - key: CLERK_WEBHOOK_SECRET
@@ -55,3 +58,10 @@ services:
         sync: false
       - key: GMAIL_APP_PASSWORD
         sync: false
+
+  - type: keyvalue
+    name: smile-dental-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # Private Render internal network only (no public exposure)
